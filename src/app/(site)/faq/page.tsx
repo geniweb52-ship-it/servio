@@ -13,18 +13,18 @@ const CATEGORIES = ["Démarrage", "Commandes", "Paiement", "Abonnement"] as cons
 export default function FaqPage() {
   return (
     <>
-      <PageHero eyebrow="FAQ" title="Questions fréquentes" text="Tout ce qu'il faut savoir avant de se lancer avec SERVIO." />
-      <div className="mx-auto max-w-[820px] space-y-12 px-4 pb-20 sm:px-6 sm:pb-24">
+      <PageHero kicker="FAQ" title="Questions fréquentes" text="Tout ce qu'il faut savoir avant de se lancer avec SERVIO." />
+      <div className="mx-auto max-w-[820px] space-y-12 px-4 py-12 sm:px-6 sm:py-16">
         {CATEGORIES.map((c) => (
           <section key={c}>
-            <h2 className="mb-4 font-display text-xl font-extrabold text-navy">{c}</h2>
+            <h2 className="mb-4 font-display text-xl font-bold text-navy">{c}</h2>
             <FaqList filter={c} />
           </section>
         ))}
-        <div className="flex flex-col items-center gap-4 rounded-3xl border border-line bg-surface p-8 text-center shadow-soft">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-700"><MessageCircle size={22} /></span>
+        <div className="flex flex-col items-center gap-4 rounded-xl border border-line bg-surface p-8 text-center">
+          <span className="grid h-12 w-12 place-items-center rounded-lg bg-brand-50 text-brand-700"><MessageCircle size={22} /></span>
           <div>
-            <p className="font-display text-lg font-extrabold text-navy">Vous ne trouvez pas votre réponse ?</p>
+            <p className="font-display text-lg font-bold text-navy">Vous ne trouvez pas votre réponse ?</p>
             <p className="mt-1 text-sm text-muted">L&apos;équipe All-In-Tech vous répond rapidement.</p>
           </div>
           <Link href="/contact" className="inline-flex h-11 items-center rounded-xl bg-navy px-5 text-sm font-bold text-white hover:bg-navy-800">Nous contacter</Link>

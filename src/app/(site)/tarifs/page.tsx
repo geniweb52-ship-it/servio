@@ -28,22 +28,22 @@ export default function PricingPage() {
   return (
     <>
       <PageHero
-        eyebrow="Tarifs"
+        kicker="Tarifs"
         title={<>Des prix clairs, <span className="text-brand">en francs CFA</span></>}
         text="Sans engagement, sans frais d'installation. Changez d'offre à tout moment depuis votre espace."
       />
 
-      <section className="mx-auto -mt-4 max-w-[1200px] px-4 pb-20 sm:px-6"><PricingCards /></section>
+      <section className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6"><PricingCards /></section>
 
-      <section className="mx-auto max-w-[1000px] px-4 pb-20 sm:px-6 sm:pb-28">
-        <h2 className="text-center font-display text-[28px] font-extrabold tracking-tight text-navy sm:text-[34px]">Comparer les offres</h2>
-        <div className="thin-scrollbar mt-8 overflow-x-auto rounded-3xl border border-line bg-surface shadow-card">
+      <section className="mx-auto max-w-[1000px] px-4 py-12 sm:px-6 sm:py-16">
+        <h2 className="font-display text-[24px] font-bold tracking-[-0.02em] text-navy sm:text-[28px]">Comparer les offres</h2>
+        <div className="thin-scrollbar mt-8 overflow-x-auto rounded-xl border border-line bg-surface">
           <table className="w-full min-w-[560px] text-sm">
             <thead>
               <tr className="border-b border-line bg-canvas">
                 <th scope="col" className="px-5 py-4 text-left font-semibold text-muted">Inclus</th>
                 {PLAN_CATALOG.map((p) => (
-                  <th key={p.id} scope="col" className={`px-4 py-4 text-center font-display text-base font-extrabold ${p.highlighted ? "text-brand-700" : "text-navy"}`}>{p.name}</th>
+                  <th key={p.id} scope="col" className={`px-4 py-4 text-center font-display text-base font-bold ${p.highlighted ? "text-brand-700" : "text-navy"}`}>{p.name}</th>
                 ))}
               </tr>
             </thead>
@@ -65,8 +65,8 @@ export default function PricingPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[820px] px-4 pb-20 sm:px-6 sm:pb-28">
-        <h2 className="mb-8 text-center font-display text-[28px] font-extrabold tracking-tight text-navy sm:text-[34px]">Questions sur l&apos;abonnement</h2>
+      <section className="mx-auto max-w-[820px] px-4 py-12 sm:px-6 sm:py-16">
+        <h2 className="mb-6 font-display text-[24px] font-bold tracking-[-0.02em] text-navy sm:text-[28px]">Questions sur l&apos;abonnement</h2>
         <FaqList filter="Abonnement" />
         <div className="mt-4"><FaqList filter="Paiement" /></div>
       </section>

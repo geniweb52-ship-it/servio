@@ -43,8 +43,8 @@ export function ContactForm() {
   };
 
   return (
-    <form onSubmit={submit} noValidate className="min-w-0 rounded-[28px] border border-line bg-surface p-6 shadow-card sm:p-9">
-      <h2 className="font-display text-xl font-extrabold text-navy">Votre message</h2>
+    <form onSubmit={submit} noValidate className="min-w-0 rounded-xl border border-line bg-surface p-6 sm:p-9">
+      <h2 className="font-display text-xl font-bold text-navy">Votre message</h2>
       <div className="mt-5">
         <p className="mb-2 text-[13px] font-semibold text-ink-2">Sujet</p>
         <ChipGroup value={subject} onChange={setSubject} options={SUBJECTS.map((s) => ({ value: s, label: s }))} className="mx-0 flex-wrap overflow-visible px-0" />

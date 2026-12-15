@@ -87,14 +87,14 @@ function Signup() {
           {done ? (
             <div className="animate-in text-center">
               <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-ok-50 text-ok"><CheckCircle2 size={34} /></span>
-              <h1 className="mt-6 font-display text-[30px] font-extrabold tracking-tight text-navy">Demande enregistrée</h1>
+              <h1 className="mt-6 font-display text-[30px] font-bold tracking-tight text-navy">Demande enregistrée</h1>
               {IS_MOCK ? (
                 <p className="mt-3 text-muted">Vous êtes sur la <b className="text-ink">version de démonstration</b> : aucun compte n&apos;a été créé. Explorez le restaurant d&apos;exemple pour découvrir SERVIO.</p>
               ) : (
                 <p className="mt-3 text-muted">L&apos;équipe All-In-Tech active votre restaurant <b className="text-ink">{form.restaurantName}</b> et vous contacte au {form.phone}.</p>
               )}
               <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-                <Link href="/connexion" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-sm font-bold text-white shadow-brand hover:bg-brand-600">
+                <Link href="/connexion" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-sm font-bold text-white hover:bg-brand-600">
                   {IS_MOCK ? "Essayer la démo" : "Se connecter"} <ArrowRight size={16} />
                 </Link>
                 <Link href="/" className="inline-flex h-12 items-center justify-center rounded-xl border border-line bg-white px-6 text-sm font-bold text-navy">Retour à l&apos;accueil</Link>
@@ -114,7 +114,7 @@ function Signup() {
                 ))}
               </ol>
 
-              <h1 className="font-display text-[28px] font-extrabold tracking-tight text-navy sm:text-[32px]">
+              <h1 className="font-display text-[28px] font-bold tracking-tight text-navy sm:text-[32px]">
                 {step === 0 ? "Votre restaurant" : step === 1 ? "Votre compte gérant" : "Choisissez votre offre"}
               </h1>
               <p className="mt-2 text-muted">
@@ -184,7 +184,7 @@ function Signup() {
                             <span className="block text-[13px] text-muted">{p.description}</span>
                           </span>
                           <span className="text-right">
-                            <span className="block font-display font-extrabold text-ink tabular">{fcfa(p.monthlyPrice)}</span>
+                            <span className="block font-display font-bold text-ink tabular">{fcfa(p.monthlyPrice)}</span>
                             <span className="text-xs text-muted">/ mois</span>
                           </span>
                         </button>
@@ -215,16 +215,14 @@ function Signup() {
       </div>
 
       <aside className="relative hidden overflow-hidden bg-navy p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand/25 blur-3xl" />
-        <div className="bg-grid pointer-events-none absolute inset-0 opacity-[0.07]" />
         <div className="relative">
           <p className="text-sm font-bold uppercase tracking-wider text-brand">Récapitulatif</p>
-          <h2 className="mt-3 font-display text-3xl font-extrabold leading-tight">{form.restaurantName || "Votre restaurant"}</h2>
+          <h2 className="mt-3 font-display text-3xl font-bold leading-tight">{form.restaurantName || "Votre restaurant"}</h2>
           <p className="mt-1 text-white/60">{form.type} · {form.city}</p>
           <div className="mt-8 rounded-2xl bg-white/[0.07] p-5 ring-1 ring-white/10">
             <div className="flex items-baseline justify-between">
-              <p className="font-display text-lg font-extrabold">Offre {plan.name}</p>
-              <p className="font-display font-extrabold tabular">{fcfa(plan.monthlyPrice)}<span className="text-sm font-medium text-white/55"> / mois</span></p>
+              <p className="font-display text-lg font-bold">Offre {plan.name}</p>
+              <p className="font-display font-bold tabular">{fcfa(plan.monthlyPrice)}<span className="text-sm font-medium text-white/55"> / mois</span></p>
             </div>
             <ul className="mt-4 space-y-2.5">
               {plan.features.map((f) => (

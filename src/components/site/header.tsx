@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowRight, LogIn, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { NAV_LINKS } from "./content";
@@ -11,92 +11,67 @@ import { NAV_LINKS } from "./content";
 export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => setOpen(false), [pathname]);
-
-  useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
-  }, [open]);
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50">
-      <div className={cn("mx-auto max-w-[1200px] px-3 transition-[padding] duration-300 sm:px-6", scrolled ? "pt-2" : "pt-3 sm:pt-5")}>
-        <div className={cn(
-          "flex h-14 items-center gap-2 rounded-2xl border border-white/10 bg-navy/95 px-3 text-white backdrop-blur-xl transition-shadow duration-300 sm:h-16 sm:px-4",
-          scrolled ? "shadow-[0_18px_40px_-18px_rgba(16,38,79,.7)]" : "shadow-[0_14px_40px_-24px_rgba(16,38,79,.6)]",
-        )}>
-          <Link href="/" className="flex shrink-0 items-center rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/20" aria-label="SERVIO, accueil">
-            <Logo dark size="sm" />
-          </Link>
+    <header className="sticky top-0 z-50 bg-navy text-white">
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-5 sm:px-8">
+        <Link href="/" className="shrink-0" aria-label="SERVIO, accueil">
+          <Logo dark size="sm" />
+        </Link>
 
-          <nav className="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Navigation principale">
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigation principale">
+          {NAV_LINKS.map((l) => (
+            <Link
+              key={l.href} href={l.href}
+              aria-current={isActive(l.href) ? "page" : undefined}
+              className={cn(
+                "relative px-3 py-2 text-[14px] font-medium transition-colors",
+                isActive(l.href) ? "text-white after:absolute after:inset-x-3 after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-brand" : "text-white/65 hover:text-white",
+              )}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="ml-auto hidden items-center gap-1 sm:flex">
+          <Link href="/connexion" className="px-3 py-2 text-[14px] font-medium text-white/80 hover:text-white">Se connecter</Link>
+          <Link href="/inscription" className="ml-2 inline-flex h-10 items-center rounded-lg bg-brand px-4 text-[14px] font-semibold text-white transition-colors hover:bg-brand-600">
+            Créer mon compte
+          </Link>
+        </div>
+
+        <button
+          type="button" onClick={() => setOpen((v) => !v)}
+          className="-mr-2 ml-auto grid h-10 w-10 place-items-center rounded-lg text-white hover:bg-white/10 sm:ml-2 lg:hidden"
+          aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open}
+        >
+          {open ? <X size={21} /> : <Menu size={21} />}
+        </button>
+      </div>
+
+      {open && (
+        <div className="border-t border-white/10 bg-navy lg:hidden">
+          <nav className="mx-auto max-w-[1200px] px-3 py-2 sm:px-6" aria-label="Navigation mobile">
             {NAV_LINKS.map((l) => (
               <Link
                 key={l.href} href={l.href}
-                aria-current={isActive(l.href) ? "page" : undefined}
-                className={cn(
-                  "inline-flex h-9 items-center rounded-lg px-3 text-sm font-semibold transition-colors",
-                  isActive(l.href) ? "bg-brand text-white" : "text-white/70 hover:bg-white/10 hover:text-white",
-                )}
+                className={cn("block rounded-lg px-3 py-3 text-[15px] font-medium", isActive(l.href) ? "bg-white/10 text-white" : "text-white/75")}
               >
                 {l.label}
               </Link>
             ))}
-          </nav>
-
-          <div className="ml-auto hidden items-center gap-2 sm:flex lg:ml-4">
-            <Link href="/connexion" className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/15 px-3.5 text-sm font-semibold text-white transition hover:bg-white/10">
-              <LogIn size={16} /> Se connecter
-            </Link>
-            <Link href="/inscription" className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white shadow-brand transition hover:bg-brand-600">
-              Créer mon compte <ArrowRight size={15} />
-            </Link>
-          </div>
-
-          <button
-            type="button" onClick={() => setOpen((v) => !v)}
-            className="ml-auto grid h-10 w-10 place-items-center rounded-xl text-white hover:bg-white/10 sm:ml-1 lg:hidden"
-            aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open}
-          >
-            {open ? <X size={21} /> : <Menu size={21} />}
-          </button>
-        </div>
-
-        {open && (
-          <div className="animate-in mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-2 shadow-pop lg:hidden">
-            <nav aria-label="Navigation mobile">
-              {NAV_LINKS.map((l) => (
-                <Link
-                  key={l.href} href={l.href}
-                  className={cn("flex items-center justify-between rounded-xl px-4 py-3 text-[15px] font-semibold", isActive(l.href) ? "bg-brand-50 text-brand-700" : "text-ink hover:bg-canvas")}
-                >
-                  {l.label}
-                  {isActive(l.href) && <span className="h-1.5 w-1.5 rounded-full bg-brand" />}
-                </Link>
-              ))}
-            </nav>
-            <div className="mt-2 grid gap-2 border-t border-line p-2 pt-3 sm:hidden">
-              <Link href="/connexion" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-ink">
-                <LogIn size={16} /> Se connecter
-              </Link>
-              <Link href="/inscription" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white">
-                Créer mon compte <ArrowRight size={15} />
-              </Link>
+            <div className="mt-2 grid gap-2 border-t border-white/10 px-1 pb-2 pt-4 sm:hidden">
+              <Link href="/inscription" className="flex h-11 items-center justify-center rounded-lg bg-brand text-[15px] font-semibold text-white">Créer mon compte</Link>
+              <Link href="/connexion" className="flex h-11 items-center justify-center rounded-lg border border-white/20 text-[15px] font-medium text-white">Se connecter</Link>
             </div>
-          </div>
-        )}
-      </div>
+          </nav>
+        </div>
+      )}
     </header>
   );
 }

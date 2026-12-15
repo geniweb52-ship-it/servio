@@ -18,22 +18,18 @@ export default function AboutPage() {
   return (
     <>
       <PageHero
-        eyebrow="À propos"
+        kicker="À propos"
         title={<>Moins de papier, <span className="text-brand">plus de service</span></>}
         text="SERVIO est né d'un constat simple : dans beaucoup de restaurants, les commandes se perdent entre la salle et la cuisine, et le stock se découvre vide au mauvais moment."
       />
 
-      <section className="mx-auto grid max-w-[1200px] items-center gap-10 px-5 pb-20 sm:px-8 sm:pb-28 lg:grid-cols-2">
-        <div className="relative overflow-hidden rounded-[28px] shadow-card">
+      <section className="mx-auto grid max-w-[1200px] items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-2">
+        <div className="relative overflow-hidden rounded-xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=1200&q=80" alt="Cuisine de restaurant en plein service" className="aspect-[4/3] w-full object-cover" loading="lazy" />
-          <div className="absolute inset-x-4 bottom-4 rounded-2xl bg-navy/90 p-4 text-white backdrop-blur">
-            <p className="text-sm font-bold">Une solution All-In-Tech</p>
-            <p className="mt-0.5 text-xs text-white/65">Conçue et maintenue à Dakar</p>
-          </div>
         </div>
         <div>
-          <h2 className="font-display text-[30px] font-extrabold leading-tight tracking-tight text-navy sm:text-[36px]">Notre mission</h2>
+          <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-navy sm:text-[32px]">Notre mission</h2>
           <div className="mt-5 space-y-4 leading-relaxed text-ink-2">
             <p>Donner à chaque restaurant, du maquis de quartier au restaurant établi, les outils de gestion qu&apos;utilisent les grandes enseignes, à un prix adapté et sans complexité.</p>
             <p>Avec SERVIO, la commande passée par le client arrive directement en cuisine, la caisse sait ce qui reste à encaisser et le stock se met à jour tout seul. Le gérant, lui, suit sa journée depuis son téléphone.</p>
@@ -42,14 +38,14 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="bg-surface py-20 sm:py-28">
+      <section className="bg-surface py-16 sm:py-20">
         <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
-          <h2 className="text-center font-display text-[30px] font-extrabold tracking-tight text-navy sm:text-[36px]">Ce qui nous guide</h2>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <h2 className="font-display text-[26px] font-bold tracking-[-0.02em] text-navy sm:text-[32px]">Ce qui nous guide</h2>
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {VALUES.map((v) => (
-              <div key={v.title} className="rounded-3xl border border-line bg-canvas p-6">
-                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand text-white shadow-brand"><v.icon size={20} /></span>
-                <h3 className="mt-5 font-display text-lg font-extrabold text-navy">{v.title}</h3>
+              <div key={v.title} className="rounded-xl border border-line bg-canvas p-6">
+                <span className="grid h-11 w-11 place-items-center rounded-lg bg-brand text-white"><v.icon size={20} /></span>
+                <h3 className="mt-5 font-display text-lg font-bold text-navy">{v.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{v.text}</p>
               </div>
             ))}
@@ -57,7 +53,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <div className="pt-16 sm:pt-24"><CtaBand /></div>
+      <CtaBand />
     </>
   );
 }

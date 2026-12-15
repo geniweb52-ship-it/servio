@@ -17,11 +17,10 @@ export default function ContactPage() {
   ];
   return (
     <>
-      <PageHero eyebrow="Contact" title="Parlons de votre restaurant" text="Une question, une démonstration ou un accompagnement pour démarrer ? Écrivez-nous, nous vous répondons rapidement." />
-      <section className="mx-auto grid max-w-[1100px] gap-6 px-4 pb-20 sm:px-6 sm:pb-28 lg:grid-cols-[1fr_1.6fr]">
-        <aside className="relative overflow-hidden rounded-[28px] bg-navy p-7 text-white sm:p-9">
-          <div className="pointer-events-none absolute -bottom-24 -right-24 h-64 w-64 rounded-full bg-brand/25 blur-3xl" />
-          <h2 className="font-display text-2xl font-extrabold">All-In-Tech</h2>
+      <PageHero kicker="Contact" title="Parlons de votre restaurant" text="Une question, une démonstration ou un accompagnement pour démarrer ? Écrivez-nous, nous vous répondons rapidement." />
+      <section className="mx-auto grid max-w-[1100px] gap-6 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1fr_1.6fr]">
+        <aside className="relative overflow-hidden rounded-xl bg-navy p-7 text-white sm:p-9">
+          <h2 className="font-display text-2xl font-bold">All-In-Tech</h2>
           <p className="mt-2 text-sm text-white/65">L&apos;équipe derrière SERVIO.</p>
           <ul className="relative mt-8 space-y-5">
             {infos.map((i) => (

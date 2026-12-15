@@ -1,6 +1,7 @@
-import { Bell, Boxes, ChefHat, LayoutDashboard, QrCode, ScrollText, TrendingUp } from "lucide-react";
+import { Boxes, ChefHat, LayoutDashboard, QrCode, ScrollText, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+/* eslint-disable @next/next/no-img-element */
 /**
  * Illustration du produit pour le site vitrine (données fictives, purement visuelles).
  * Ordinateur = espace gérant ; téléphone = écran commandes.
@@ -27,7 +28,6 @@ function Laptop() {
         <div className="bg-navy p-3 text-white">
           <div className="mb-5 flex items-center gap-1.5">
             <span className="grid h-6 w-6 place-items-center rounded-md bg-white p-0.5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/servio-mark.png" alt="" className="h-full w-full object-contain" />
             </span>
             <span className="font-display text-[12px] font-extrabold">Servio<span className="text-brand">.</span></span>
@@ -101,35 +101,19 @@ function Phone({ className }: { className?: string }) {
   );
 }
 
-function Toast({ className }: { className?: string }) {
-  return (
-    <div className={cn("flex items-center gap-2.5 rounded-2xl border border-line bg-white/95 p-2.5 pr-4 shadow-pop backdrop-blur", className)}>
-      <span className="relative grid h-9 w-9 place-items-center rounded-xl bg-brand text-white">
-        <Bell size={16} />
-        <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-ok" />
-      </span>
-      <div>
-        <p className="text-[11px] font-bold text-ink">Nouvelle commande · Table 4</p>
-        <p className="text-[10px] text-muted">2 plats · 5 500 F · à l&apos;instant</p>
-      </div>
-    </div>
-  );
-}
-
 export function HeroMockup() {
   return (
-    <>
-      {/* Bureau */}
-      <div className="relative hidden h-[460px] lg:block" aria-hidden>
-        <div className="absolute bottom-8 right-[-40px] rotate-[-1.5deg]"><Laptop /></div>
-        <Phone className="absolute bottom-0 left-0 z-10 rotate-[2deg]" />
-        <Toast className="animate-[float_6s_ease-in-out_infinite] absolute right-6 top-6 z-20" />
+    <div className="relative" aria-hidden>
+      {/* Photo du restaurant, maquette posée dessus */}
+      <div className="relative h-[300px] overflow-hidden rounded-xl sm:h-[380px] lg:h-[420px]">
+        <img
+          src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1400&q=80"
+          alt="" className="h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-navy/10" />
       </div>
-      {/* Mobile & tablette */}
-      <div className="relative mx-auto flex h-[330px] w-full max-w-[360px] justify-center lg:hidden" aria-hidden>
-        <Phone className="absolute top-6 rotate-[-3deg]" />
-        <Toast className="absolute bottom-6 left-0 z-10 scale-95 sm:-left-10" />
-      </div>
-    </>
+      <div className="absolute bottom-6 right-6 hidden origin-bottom-right scale-[0.82] xl:block"><Laptop /></div>
+      <Phone className="absolute -bottom-6 left-4 sm:left-8 lg:-left-6" />
+    </div>
   );
 }
