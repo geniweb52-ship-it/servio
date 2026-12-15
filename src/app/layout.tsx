@@ -1,22 +1,33 @@
 import type { Metadata, Viewport } from "next";
-import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/manrope";
 import "./globals.css";
+import { Toaster } from "@/components/ui/toast";
+import { ConfirmHost } from "@/components/ui/confirm";
 
 export const metadata: Metadata = {
-  title: "Servio — Gestion de restaurant",
+  title: {
+    default: "SERVIO — La plateforme tout-en-un pour votre restaurant",
+    template: "%s · SERVIO",
+  },
   description:
-    "Servio : stock en portions, commandes par QR code sur table et mini-site de commande à distance pour restaurants.",
+    "SERVIO, par All-In-Tech : stock en portions, commandes QR sur table, mini-site de commande, caisse, écran cuisine et statistiques pour restaurants, fast-foods et maquis.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f7f6f3",
+  themeColor: "#10264f",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="fr" className={`${GeistSans.variable} ${GeistMono.variable}`}>
-      <body className="font-sans antialiased">{children}</body>
+    <html lang="fr">
+      <body className="font-sans antialiased">
+        {children}
+        <Toaster />
+        <ConfirmHost />
+      </body>
     </html>
   );
 }

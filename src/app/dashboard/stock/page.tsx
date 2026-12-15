@@ -1,260 +1,230 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Minus, Pencil, Plus, Search, Boxes, ShoppingCart, SlidersHorizontal, Trash2 } from "lucide-react";
-import { Badge, Button, Card, EmptyState, Field, Input, Modal, Select } from "@/components/ui";
-import { PageHeader } from "@/components/page-header";
-import { stockLevel, useServio } from "@/lib/store";
-import type { StockItem, StockMovement } from "@/lib/types";
-import { clock, cn, fcfa, num } from "@/lib/utils";
-
-const UNITS = ["portion", "pièce", "canette", "bouteille", "sachet", "kg", "litre"];
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Boxes, ClipboardCheck, History, Layers, Package, Pencil, Plus, Wallet } from "lucide-react";
+import { Require } from "@/components/layout/require";
+import { StockItemDrawer } from "@/components/stock/item-drawer";
+import { StockItemModal } from "@/components/stock/item-modal";
+import { MovementModal, type MoveKind } from "@/components/stock/movement-modal";
+import { MovementRow, movementMeta } from "@/components/stock/movement-row";
+import {
+  ActionMenu, Badge, Button, Card, ChipGroup, DataTable, DishImage, EmptyState, IconButton, PageHeader, ProgressBar, SearchInput, StatCard, Tabs,
+} from "@/components/ui";
+import { dishCapacity, dishMargin, stockFill, stockLevel, stockLevelLabel, stockValue, unitLabel } from "@/lib/domain/stock";
+import { useServio } from "@/lib/store/restaurant";
+import type { MovementType, StockItem } from "@/lib/types";
+import { cn, fcfa, longDate, num } from "@/lib/utils";
 
 export default function StockPage() {
-  const { stock, movements } = useServio();
-  const [tab, setTab] = useState<"items" | "moves">("items");
+  return <Require perm="stock.manage"><Stock /></Require>;
+}
+
+function Stock() {
+  const stock = useServio((s) => s.stock);
+  const [tab, setTab] = useState<"items" | "moves" | "recipes">("items");
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
   const [level, setLevel] = useState<"all" | "alert">("all");
-  const [editing, setEditing] = useState<StockItem | null | "new">(null);
-  const [moving, setMoving] = useState<{ item: StockItem; dir: 1 | -1 } | null>(null);
+  const [editing, setEditing] = useState<StockItem | "new" | null>(null);
+  const [moving, setMoving] = useState<{ item: StockItem; kind: MoveKind } | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const categories = useMemo(() => [...new Set(stock.map((s) => s.category))].sort(), [stock]);
+  const out = stock.filter((s) => stockLevel(s) === "rupture");
+  const low = stock.filter((s) => stockLevel(s) === "bas");
   const list = stock
     .filter((s) => (cat === "all" || s.category === cat) && s.name.toLowerCase().includes(q.toLowerCase()) && (level === "all" || stockLevel(s) !== "ok"))
     .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+  const opened = stock.find((s) => s.id === openId);
 
-  const out = stock.filter((s) => stockLevel(s) === "rupture").length;
-  const low = stock.filter((s) => stockLevel(s) === "bas").length;
-  const value = stock.reduce((s, i) => s + i.quantity * i.unitCost, 0);
+  const move = (item: StockItem, kind: MoveKind) => setMoving({ item, kind });
 
   return (
-    <div className="animate-in">
+    <div>
       <PageHeader
-        title="Stock"
-        subtitle="Gérez vos portions : chaque vente déduit automatiquement les portions utilisées par le plat."
-        actions={<Button onClick={() => setEditing("new")}><Plus size={16} /> Nouvelle portion</Button>}
+        title="Stock en portions"
+        subtitle="Chaque vente déduit automatiquement les ingrédients prévus dans les recettes. Gérez vos entrées, sorties et inventaires."
+        actions={<Button onClick={() => setEditing("new")}><Plus size={17} /> Nouvel article</Button>}
       />
 
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Mini label="Articles suivis" value={num(stock.length)} />
-        <Mini label="Stock bas" value={num(low)} tone={low ? "warn" : undefined} onClick={() => { setLevel("alert"); setTab("items"); }} />
-        <Mini label="En rupture" value={num(out)} tone={out ? "bad" : undefined} onClick={() => { setLevel("alert"); setTab("items"); }} />
-        <Mini label="Valeur du stock" value={fcfa(value)} />
+      <div className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
+        <StatCard icon={Package} label="Articles suivis" value={num(stock.length)} hint={`${categories.length} catégories`} />
+        <StatCard icon={AlertTriangle} label="Stock bas" value={num(low.length)} tone={low.length ? "warn" : "default"} hint={low.length ? "à réapprovisionner" : "aucun"} />
+        <StatCard icon={Boxes} label="En rupture" value={num(out.length)} tone={out.length ? "bad" : "default"} hint={out.length ? out.map((o) => o.name).slice(0, 2).join(", ") : "aucune"} />
+        <StatCard tone="navy" icon={Wallet} label="Valeur du stock" value={fcfa(stockValue(stock))} hint="au coût d'achat" />
       </div>
 
-      <Card>
-        <div className="flex flex-col gap-3 border-b border-line p-4 md:flex-row md:items-center">
-          <div className="inline-flex rounded-xl border border-line bg-canvas p-1">
-            {(["items", "moves"] as const).map((t) => (
-              <button key={t} onClick={() => setTab(t)} className={cn("h-8 rounded-lg px-3.5 text-sm font-medium transition", tab === t ? "bg-surface shadow-soft" : "text-muted hover:text-ink")}>
-                {t === "items" ? "Portions" : "Mouvements"}
-              </button>
-            ))}
-          </div>
-          {tab === "items" && (
-            <div className="flex flex-1 flex-wrap gap-2 md:justify-end">
-              <div className="relative min-w-[200px] flex-1 md:max-w-xs">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <Input placeholder="Rechercher une portion…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
-              </div>
-              <Select value={cat} onChange={(e) => setCat(e.target.value)} className="w-auto">
-                <option value="all">Toutes catégories</option>
-                {categories.map((c) => <option key={c}>{c}</option>)}
-              </Select>
-              <Select value={level} onChange={(e) => setLevel(e.target.value as "all" | "alert")} className="w-auto">
-                <option value="all">Tous niveaux</option>
-                <option value="alert">En alerte</option>
-              </Select>
-            </div>
-          )}
+      {(out.length > 0 || low.length > 0) && level === "all" && tab === "items" && (
+        <button onClick={() => setLevel("alert")} className="mt-4 flex w-full items-center gap-3 rounded-2xl border border-warn/25 bg-warn-50 px-4 py-3 text-left text-sm transition hover:border-warn/50">
+          <AlertTriangle size={18} className="shrink-0 text-warn" />
+          <span className="flex-1"><b className="text-ink">{out.length + low.length} article(s) à surveiller.</b> <span className="text-ink-2">Certains plats peuvent devenir indisponibles sur le menu client.</span></span>
+          <span className="hidden font-semibold text-warn sm:inline">Afficher</span>
+        </button>
+      )}
+
+      <Card className="mt-4 overflow-hidden">
+        <div className="px-4 pt-2 sm:px-5">
+          <Tabs value={tab} onChange={setTab} tabs={[
+            { value: "items", label: "Articles", icon: <Boxes size={16} />, count: stock.length },
+            { value: "moves", label: "Mouvements", icon: <History size={16} /> },
+            { value: "recipes", label: "Composition des recettes", icon: <Layers size={16} /> },
+          ]} />
         </div>
 
-        {tab === "items" ? (
-          list.length === 0 ? (
-            <EmptyState icon={<Boxes size={20} />} title="Aucune portion" text="Ajoutez vos portions (frites, fromage, canettes…) pour suivre votre stock." action={<Button onClick={() => setEditing("new")}><Plus size={16} /> Nouvelle portion</Button>} />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-sm">
-                <thead className="text-left text-xs text-muted">
-                  <tr className="border-b border-line">
-                    <th className="px-5 py-3 font-medium">Portion</th>
-                    <th className="py-3 font-medium">En stock</th>
-                    <th className="py-3 font-medium">Seuil d'alerte</th>
-                    <th className="py-3 font-medium">Coût unitaire</th>
-                    <th className="py-3 font-medium">Valeur</th>
-                    <th className="px-5 py-3 text-right font-medium">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {list.map((s) => {
-                    const lvl = stockLevel(s);
-                    const pct = Math.min(100, (s.quantity / Math.max(s.alertThreshold * 3, 1)) * 100);
-                    return (
-                      <tr key={s.id} className="group hover:bg-canvas">
-                        <td className="px-5 py-3.5">
-                          <p className="font-medium">{s.name}</p>
-                          <p className="text-xs text-muted">{s.category} · par {s.unit}</p>
-                        </td>
-                        <td className="py-3.5">
-                          <div className="flex items-center gap-3">
-                            <span className={cn("w-10 font-semibold tabular", lvl === "rupture" && "text-bad", lvl === "bas" && "text-warn")}>{num(s.quantity)}</span>
-                            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-line-2">
-                              <div className={cn("h-full rounded-full", lvl === "ok" ? "bg-ok" : lvl === "bas" ? "bg-warn" : "bg-bad")} style={{ width: `${pct}%` }} />
-                            </div>
-                            {lvl !== "ok" && <Badge tone={lvl === "bas" ? "warn" : "bad"}>{lvl === "bas" ? "Bas" : "Rupture"}</Badge>}
-                          </div>
-                        </td>
-                        <td className="py-3.5 text-muted tabular">{s.alertThreshold}</td>
-                        <td className="py-3.5 tabular">{fcfa(s.unitCost)}</td>
-                        <td className="py-3.5 tabular">{fcfa(s.unitCost * s.quantity)}</td>
-                        <td className="px-5 py-3.5">
-                          <div className="flex justify-end gap-1.5">
-                            <Button size="sm" variant="secondary" onClick={() => setMoving({ item: s, dir: 1 })}><Plus size={14} /> Entrée</Button>
-                            <Button size="sm" variant="secondary" onClick={() => setMoving({ item: s, dir: -1 })} aria-label="Sortie"><Minus size={14} /></Button>
-                            <Button size="sm" variant="ghost" onClick={() => setEditing(s)} aria-label="Modifier"><Pencil size={14} /></Button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+        {tab === "items" && (
+          <>
+            <div className="space-y-3 border-b border-line p-4 sm:px-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <SearchInput value={q} onChange={setQ} placeholder="Rechercher un article…" className="sm:w-72" />
+                <ChipGroup className="sm:ml-auto" value={level} onChange={setLevel} options={[{ value: "all", label: "Tous niveaux" }, { value: "alert", label: "En alerte", count: out.length + low.length }]} />
+              </div>
+              <ChipGroup value={cat} onChange={setCat} options={[{ value: "all", label: "Toutes les catégories" }, ...categories.map((c) => ({ value: c, label: c, count: stock.filter((s) => s.category === c).length }))]} />
             </div>
-          )
-        ) : (
-          <MovementList movements={movements} stock={stock} />
+            <DataTable
+              rows={list}
+              rowKey={(s) => s.id}
+              onRowClick={(s) => setOpenId(s.id)}
+              empty={<EmptyState icon={<Boxes size={22} />} title={stock.length ? "Aucun article trouvé" : "Votre stock est vide"}
+                text={stock.length ? "Modifiez la recherche ou les filtres." : "Ajoutez vos articles : portions de frites, canettes, kilos d'oignons…"}
+                action={!stock.length && <Button onClick={() => setEditing("new")}><Plus size={16} /> Nouvel article</Button>} />}
+              columns={[
+                { key: "n", header: "Article", cell: (s) => <div><p className="font-semibold">{s.name}</p><p className="text-xs text-muted">{s.category} · par {s.unit}</p></div> },
+                { key: "q", header: "Disponible", cell: (s) => <Level item={s} /> },
+                { key: "t", header: "Seuil", cell: (s) => <span className="text-muted tabular">{num(s.alertThreshold)}</span> },
+                { key: "c", header: "Coût unit.", align: "right", cell: (s) => <span className="tabular">{fcfa(s.unitCost)}</span> },
+                { key: "v", header: "Valeur", align: "right", cell: (s) => <span className="font-semibold tabular">{fcfa(s.unitCost * s.quantity)}</span> },
+                {
+                  key: "a", header: <span className="sr-only">Actions</span>, align: "right", cell: (s) => (
+                    <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+                      <Button size="sm" variant="secondary" onClick={() => move(s, "entree")}><ArrowDownLeft size={15} /> Entrée</Button>
+                      <IconButton size="sm" label="Sortie" onClick={() => move(s, "sortie")}><ArrowUpRight size={16} /></IconButton>
+                      <ActionMenu items={[
+                        { label: "Inventaire", icon: <ClipboardCheck size={15} />, onClick: () => move(s, "inventaire") },
+                        { label: "Modifier", icon: <Pencil size={15} />, onClick: () => setEditing(s) },
+                        { label: "Historique", icon: <History size={15} />, onClick: () => setOpenId(s.id) },
+                      ]} />
+                    </div>
+                  ),
+                },
+              ]}
+              mobile={(s) => (
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{s.name}</p>
+                    <p className="text-xs text-muted">{s.category} · {fcfa(s.unitCost)} / {s.unit}</p>
+                    <div className="mt-2"><Level item={s} compact /></div>
+                  </div>
+                  <span onClick={(e) => { e.stopPropagation(); move(s, "entree"); }} role="button" aria-label={`Entrée de ${s.name}`}
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink-2 active:scale-95">
+                    <Plus size={18} />
+                  </span>
+                </div>
+              )}
+            />
+          </>
         )}
+        {tab === "moves" && <MovementsTab />}
+        {tab === "recipes" && <RecipesTab />}
       </Card>
 
-      <StockItemModal key={editing === "new" ? "new" : editing?.id} item={editing} categories={categories} onClose={() => setEditing(null)} />
-      {moving && <MoveModal key={moving.item.id + moving.dir} {...moving} onClose={() => setMoving(null)} />}
+      {editing && <StockItemModal key={editing === "new" ? "new" : editing.id} item={editing} categories={categories} onClose={() => setEditing(null)} />}
+      {moving && <MovementModal key={moving.item.id + moving.kind} item={stock.find((s) => s.id === moving.item.id) ?? moving.item} kind={moving.kind} onClose={() => setMoving(null)} />}
+      {opened && !moving && !editing && (
+        <StockItemDrawer item={opened} onClose={() => setOpenId(null)} onMove={(k) => move(opened, k)} onEdit={() => setEditing(opened)} />
+      )}
     </div>
   );
 }
 
-function Mini({ label, value, tone, onClick }: { label: string; value: string; tone?: "warn" | "bad"; onClick?: () => void }) {
+function Level({ item, compact }: { item: StockItem; compact?: boolean }) {
+  const lvl = stockLevel(item);
   return (
-    <button onClick={onClick} disabled={!onClick} className="rounded-2xl border border-line bg-surface p-4 text-left shadow-soft transition enabled:hover:border-ink/20 disabled:cursor-default">
-      <p className="text-xs text-muted">{label}</p>
-      <p className={cn("mt-1 text-xl font-semibold tracking-tight tabular", tone === "warn" && "text-warn", tone === "bad" && "text-bad")}>{value}</p>
-    </button>
+    <div className="flex items-center gap-3">
+      <span className={cn("min-w-14 font-display text-[15px] font-extrabold tabular", lvl === "rupture" && "text-bad", lvl === "bas" && "text-warn")}>
+        {num(item.quantity)} <span className="text-xs font-semibold text-muted">{unitLabel(item.unit, item.quantity)}</span>
+      </span>
+      <ProgressBar className={compact ? "w-20" : "w-24"} value={stockFill(item)} tone={lvl === "ok" ? "ok" : lvl === "bas" ? "warn" : "bad"} />
+      {lvl !== "ok" && <Badge size="sm" tone={lvl === "bas" ? "warn" : "bad"}>{stockLevelLabel[lvl]}</Badge>}
+    </div>
   );
 }
 
-function MovementList({ movements, stock }: { movements: StockMovement[]; stock: StockItem[] }) {
-  if (movements.length === 0) return <EmptyState icon={<SlidersHorizontal size={20} />} title="Aucun mouvement" text="Les entrées, sorties et ventes s'afficheront ici." />;
-  const meta = {
-    entree: { label: "Entrée", icon: ArrowDownLeft, cls: "bg-ok-50 text-ok" },
-    sortie: { label: "Sortie", icon: ArrowUpRight, cls: "bg-bad-50 text-bad" },
-    vente: { label: "Vente", icon: ShoppingCart, cls: "bg-brand-50 text-brand" },
-    ajustement: { label: "Ajustement", icon: SlidersHorizontal, cls: "bg-info-50 text-info" },
-  };
+function MovementsTab() {
+  const movements = useServio((s) => s.movements);
+  const stock = useServio((s) => s.stock);
+  const [type, setType] = useState<MovementType | "all">("all");
+  const list = movements.filter((m) => type === "all" || m.type === type).slice(0, 150);
+  const groups = useMemo(() => {
+    const map = new Map<string, typeof list>();
+    list.forEach((m) => { const k = new Date(m.createdAt).toDateString(); map.set(k, [...(map.get(k) ?? []), m]); });
+    return [...map.entries()];
+  }, [list]);
+
   return (
-    <ul className="divide-y divide-line">
-      {movements.slice(0, 80).map((m) => {
-        const item = stock.find((s) => s.id === m.stockItemId);
-        const M = meta[m.type];
+    <div>
+      <div className="border-b border-line p-4 sm:px-5">
+        <ChipGroup value={type} onChange={setType} options={[
+          { value: "all", label: "Tous" },
+          ...(Object.keys(movementMeta) as MovementType[]).map((t) => ({ value: t, label: movementMeta[t].label, count: movements.filter((m) => m.type === t).length })),
+        ]} />
+      </div>
+      {groups.length === 0 ? <EmptyState icon={<History size={22} />} title="Aucun mouvement" text="Entrées, sorties, ventes et ajustements apparaîtront ici." /> : groups.map(([day, items]) => (
+        <section key={day}>
+          <h3 className="sticky top-0 bg-canvas/90 px-5 py-2 text-xs font-semibold uppercase tracking-wide text-muted backdrop-blur">
+            {new Date(day).toDateString() === new Date().toDateString() ? "Aujourd'hui" : longDate(new Date(day).toISOString())}
+          </h3>
+          <ul className="divide-y divide-line">
+            {items.map((m) => {
+              const item = stock.find((s) => s.id === m.stockItemId);
+              return <MovementRow key={m.id} m={m} name={item?.name ?? "Article supprimé"} unit={item?.unit ?? ""} />;
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function RecipesTab() {
+  const dishes = useServio((s) => s.dishes);
+  const stock = useServio((s) => s.stock);
+  return (
+    <div className="grid gap-3 p-4 sm:p-5 md:grid-cols-2 2xl:grid-cols-3">
+      {dishes.map((d) => {
+        const cap = dishCapacity(d, stock);
+        const { cost, rate } = dishMargin(d, stock);
         return (
-          <li key={m.id} className="flex items-center gap-3 px-5 py-3">
-            <span className={cn("grid h-9 w-9 place-items-center rounded-xl", M.cls)}><M.icon size={16} /></span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{item?.name ?? "Portion supprimée"}</p>
-              <p className="text-xs text-muted">{M.label}{m.orderNumber ? ` · commande #${m.orderNumber}` : ""}{m.reason ? ` · ${m.reason}` : ""}</p>
+          <div key={d.id} className="rounded-2xl border border-line p-4">
+            <div className="flex items-center gap-3">
+              <DishImage name={d.name} image={d.image} className="h-11 w-11" rounded="rounded-lg" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{d.name}</p>
+                <p className="text-xs text-muted">Coût {fcfa(cost)} · marge {Math.round(rate)} %</p>
+              </div>
+              <Badge tone={cap === 0 ? "bad" : cap <= 5 ? "warn" : "ok"}>{cap === Infinity ? "Sans recette" : cap === 0 ? "Indisponible" : `${num(cap)} possibles`}</Badge>
             </div>
-            <div className="text-right">
-              <p className={cn("text-sm font-semibold tabular", m.quantity > 0 ? "text-ok" : "text-ink")}>{m.quantity > 0 ? "+" : ""}{m.quantity}</p>
-              <p className="text-xs text-muted tabular">{new Date(m.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })} · {clock(m.createdAt)}</p>
-            </div>
-          </li>
+            {d.recipe.length > 0 && (
+              <ul className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">
+                {d.recipe.map((r) => {
+                  const s = stock.find((x) => x.id === r.stockItemId);
+                  if (!s) return null;
+                  const short = s.quantity < r.quantity;
+                  return (
+                    <li key={r.stockItemId} className="flex items-center justify-between gap-2">
+                      <span className={cn("truncate", short && "font-semibold text-bad")}>{s.name}</span>
+                      <span className="shrink-0 text-muted tabular">{num(r.quantity)} {unitLabel(s.unit, r.quantity)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         );
       })}
-    </ul>
-  );
-}
-
-function MoveModal({ item, dir, onClose }: { item: StockItem; dir: 1 | -1; onClose: () => void }) {
-  const moveStock = useServio((s) => s.moveStock);
-  const [qty, setQty] = useState(dir > 0 ? 10 : 1);
-  const [reason, setReason] = useState(dir > 0 ? "Achat fournisseur" : "Perte / casse");
-  const after = Math.max(0, item.quantity + dir * qty);
-  const reasons = dir > 0 ? ["Achat fournisseur", "Production maison", "Retour", "Correction inventaire"] : ["Perte / casse", "Périmé", "Repas du personnel", "Correction inventaire"];
-
-  return (
-    <Modal
-      open onClose={onClose} size="sm"
-      title={dir > 0 ? "Entrée de stock" : "Sortie de stock"}
-      description={item.name}
-      footer={<>
-        <Button variant="secondary" onClick={onClose}>Annuler</Button>
-        <Button variant={dir > 0 ? "primary" : "dark"} disabled={qty <= 0} onClick={() => { moveStock(item.id, dir * qty, reason === "Correction inventaire" ? "ajustement" : dir > 0 ? "entree" : "sortie", reason); onClose(); }}>
-          Valider
-        </Button>
-      </>}
-    >
-      <div className="flex items-center justify-center gap-3 py-2">
-        <button onClick={() => setQty((q) => Math.max(0, q - 1))} className="grid h-12 w-12 place-items-center rounded-2xl border border-line hover:bg-line-2"><Minus size={18} /></button>
-        <input type="number" min={0} value={qty} onChange={(e) => setQty(Math.max(0, Number(e.target.value)))} className="h-16 w-28 rounded-2xl border border-line text-center text-3xl font-semibold tabular focus:border-brand focus:outline-none" />
-        <button onClick={() => setQty((q) => q + 1)} className="grid h-12 w-12 place-items-center rounded-2xl border border-line hover:bg-line-2"><Plus size={18} /></button>
-      </div>
-      <p className="mb-4 text-center text-sm text-muted">
-        {item.quantity} → <b className="text-ink tabular">{after}</b> {item.unit}{after > 1 ? "s" : ""}
-      </p>
-      <Field label="Motif">
-        <div className="flex flex-wrap gap-1.5">
-          {reasons.map((r) => (
-            <button key={r} type="button" onClick={() => setReason(r)} className={cn("h-8 rounded-full border px-3 text-[13px] transition", reason === r ? "border-ink bg-ink text-white" : "border-line hover:border-ink/30")}>{r}</button>
-          ))}
-        </div>
-      </Field>
-    </Modal>
-  );
-}
-
-function StockItemModal({ item, categories, onClose }: { item: StockItem | null | "new"; categories: string[]; onClose: () => void }) {
-  const upsert = useServio((s) => s.upsertStockItem);
-  const remove = useServio((s) => s.deleteStockItem);
-  const isNew = item === "new";
-  const base = isNew || !item ? null : item;
-  const [form, setForm] = useState({
-    name: base?.name ?? "",
-    unit: base?.unit ?? "portion",
-    category: base?.category ?? categories[0] ?? "Accompagnements",
-    quantity: base?.quantity ?? 0,
-    alertThreshold: base?.alertThreshold ?? 10,
-    unitCost: base?.unitCost ?? 0,
-  });
-  const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
-  if (!item) return null;
-
-  const save = () => { upsert({ ...form, id: base?.id }); onClose(); };
-
-  return (
-    <Modal
-      open onClose={onClose}
-      title={isNew ? "Nouvelle portion" : "Modifier la portion"}
-      description="Ex. « Portion frites », « Portion fromage », « Canette Coca »."
-      footer={<>
-        {!isNew && base && <Button variant="danger" className="mr-auto" onClick={() => { if (confirm(`Supprimer « ${base.name} » ?`)) { remove(base.id); onClose(); } }}><Trash2 size={15} /> Supprimer</Button>}
-        <Button variant="secondary" onClick={onClose}>Annuler</Button>
-        <Button onClick={save} disabled={!form.name.trim()}>{isNew ? "Ajouter" : "Enregistrer"}</Button>
-      </>}
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nom" className="sm:col-span-2"><Input autoFocus value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Portion frites" /></Field>
-        <Field label="Unité">
-          <Select value={form.unit} onChange={(e) => set("unit", e.target.value)}>
-            {UNITS.map((u) => <option key={u}>{u}</option>)}
-          </Select>
-        </Field>
-        <Field label="Catégorie">
-          <Input list="stock-cats" value={form.category} onChange={(e) => set("category", e.target.value)} />
-          <datalist id="stock-cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
-        </Field>
-        {isNew && <Field label="Quantité initiale"><Input type="number" min={0} value={form.quantity} onChange={(e) => set("quantity", Number(e.target.value))} /></Field>}
-        <Field label="Seuil d'alerte" hint="Alerte quand le stock descend à ce niveau."><Input type="number" min={0} value={form.alertThreshold} onChange={(e) => set("alertThreshold", Number(e.target.value))} /></Field>
-        <Field label={`Coût d'achat par ${form.unit} (F)`} hint="Sert à calculer la marge des plats."><Input type="number" min={0} value={form.unitCost} onChange={(e) => set("unitCost", Number(e.target.value))} /></Field>
-      </div>
-    </Modal>
+      <Link href="/dashboard/menu" className="grid min-h-28 place-items-center rounded-2xl border border-dashed border-line p-4 text-sm font-semibold text-muted transition hover:border-brand hover:text-brand-700">
+        Modifier les recettes dans « Menu & recettes »
+      </Link>
+    </div>
   );
 }

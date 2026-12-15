@@ -13,7 +13,7 @@ export function useQR(text: string, size = 512) {
   const [src, setSrc] = useState<string>("");
   useEffect(() => {
     if (!text) return;
-    QRCode.toDataURL(text, { width: size, margin: 1, errorCorrectionLevel: "M", color: { dark: "#14120f", light: "#ffffff" } })
+    QRCode.toDataURL(text, { width: size, margin: 1, errorCorrectionLevel: "M", color: { dark: "#10264f", light: "#ffffff" } })
       .then(setSrc)
       .catch(() => setSrc(""));
   }, [text, size]);
@@ -35,20 +35,20 @@ export async function downloadTableCard(opts: { url: string; restaurant: string;
   ctx.font = "600 72px system-ui, -apple-system, Segoe UI, sans-serif";
   ctx.fillText(opts.restaurant, W / 2, 140);
 
-  ctx.fillStyle = "#14120f";
+  ctx.fillStyle = "#10264f";
   ctx.font = "700 84px system-ui, -apple-system, Segoe UI, sans-serif";
   ctx.fillText("Scannez pour commander", W / 2, 380);
-  ctx.fillStyle = "#77726a";
+  ctx.fillStyle = "#6b7a93";
   ctx.font = "400 44px system-ui, -apple-system, Segoe UI, sans-serif";
   ctx.fillText("Ouvrez l'appareil photo de votre téléphone", W / 2, 450);
 
-  const qr = await QRCode.toDataURL(opts.url, { width: 760, margin: 1, color: { dark: "#14120f", light: "#ffffff" } });
+  const qr = await QRCode.toDataURL(opts.url, { width: 760, margin: 1, color: { dark: "#10264f", light: "#ffffff" } });
   const img = new Image();
   await new Promise<void>((res) => { img.onload = () => res(); img.src = qr; });
   ctx.drawImage(img, (W - 760) / 2, 520, 760, 760);
 
   // Pastille table
-  ctx.fillStyle = "#14120f";
+  ctx.fillStyle = "#10264f";
   const label = opts.label;
   ctx.font = "700 64px system-ui, -apple-system, Segoe UI, sans-serif";
   const tw = ctx.measureText(label).width + 120;
@@ -56,9 +56,9 @@ export async function downloadTableCard(opts: { url: string; restaurant: string;
   ctx.fillStyle = "#ffffff";
   ctx.fillText(label, W / 2, 1422);
 
-  ctx.fillStyle = "#b4afa6";
+  ctx.fillStyle = "#98a4b8";
   ctx.font = "500 34px system-ui, -apple-system, Segoe UI, sans-serif";
-  ctx.fillText("Propulsé par Servio", W / 2, 1545);
+  ctx.fillText("Propulsé par SERVIO", W / 2, 1545);
 
   const a = document.createElement("a");
   a.href = c.toDataURL("image/png");
