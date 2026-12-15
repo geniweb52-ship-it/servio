@@ -9,7 +9,8 @@ export function isDecimalUnit(unit: string) {
 }
 
 export function unitLabel(unit: string, qty: number) {
-  if (isDecimalUnit(unit) || Math.abs(qty) <= 1) return unit;
+  // Les symboles (kg, L, cl…) sont invariables ; en français, le pluriel commence à 2 (1,5 litre, 2,4 litres).
+  if (/^(kg|g|l|cl|ml)$/i.test(unit.trim()) || Math.abs(qty) < 2) return unit;
   if (/[sx]$/.test(unit)) return unit;
   return `${unit}s`;
 }
