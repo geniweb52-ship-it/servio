@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
-import { PLAN_CATALOG } from "@/lib/catalog";
+import { PLAN_CATALOG, TRIAL_DAYS } from "@/lib/catalog";
 import { cn, fcfa } from "@/lib/utils";
 import { FAQ } from "./content";
 
@@ -36,29 +36,15 @@ export function PageHero({ kicker, title, text, children }: { kicker: string; ti
 /* ---------- Tarifs ---------- */
 
 export function PricingCards() {
-  const [yearly, setYearly] = useState(false);
   const plans = PLAN_CATALOG.filter((p) => p.active);
-
   return (
     <div>
-      <div className="flex items-center gap-3">
-        <div role="radiogroup" aria-label="Période de facturation" className="inline-flex rounded-lg border border-line bg-surface p-0.5">
-          {[false, true].map((y) => (
-            <button
-              key={String(y)} type="button" role="radio" aria-checked={yearly === y} onClick={() => setYearly(y)}
-              className={cn("h-9 rounded-md px-4 text-sm font-medium transition-colors", yearly === y ? "bg-navy text-white" : "text-muted hover:text-ink")}
-            >
-              {y ? "Annuel" : "Mensuel"}
-            </button>
-          ))}
-        </div>
-        <span className="text-sm text-muted">Annuel : 2 mois offerts</span>
-      </div>
-
+      <p className="inline-flex items-center gap-2 rounded-md bg-ok-50 px-3 py-1.5 text-[14px] font-semibold text-ok">
+        <Check size={16} strokeWidth={2.6} /> {TRIAL_DAYS} jours d&apos;essai gratuit, sur toutes les offres
+      </p>
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         {plans.map((p) => {
           const hi = p.highlighted;
-          const price = yearly ? p.yearlyPrice : p.monthlyPrice;
           return (
             <div key={p.id} className={cn("flex flex-col rounded-xl border bg-surface p-6", hi ? "border-navy ring-1 ring-navy" : "border-line")}>
               <div className="flex items-center justify-between">
@@ -67,10 +53,9 @@ export function PricingCards() {
               </div>
               <p className="mt-1 text-sm text-muted">{p.description}</p>
               <p className="mt-5 flex flex-wrap items-baseline gap-x-1.5">
-                <span className="font-display text-[30px] font-bold tabular tracking-tight text-ink">{fcfa(price)}</span>
-                <span className="text-sm text-muted">/ {yearly ? "an" : "mois"}</span>
+                <span className="font-display text-[30px] font-bold tabular tracking-tight text-ink">{fcfa(p.monthlyPrice)}</span>
+                <span className="text-sm text-muted">/ mois</span>
               </p>
-              <p className="mt-0.5 h-4 text-xs text-muted">{yearly && <>soit {fcfa(Math.round(p.yearlyPrice / 12))} par mois</>}</p>
               <ul className="mt-5 space-y-2.5 border-t border-line pt-5">
                 {p.features.map((f) => (
                   <li key={f} className="flex items-start gap-2.5 text-sm text-ink-2">
@@ -82,26 +67,26 @@ export function PricingCards() {
                 <Link
                   href={`/inscription?offre=${p.id}`}
                   className={cn(
-                    "flex h-11 w-full items-center justify-center rounded-lg text-sm font-semibold transition-colors",
+                    "flex h-11 w-full items-center justify-center rounded-md text-sm font-semibold transition-colors",
                     hi ? "bg-brand text-white hover:bg-brand-600" : "border border-line text-navy hover:bg-canvas",
                   )}
                 >
-                  Choisir {p.name}
+                  Essayer {p.name} gratuitement
                 </Link>
               </div>
             </div>
           );
         })}
       </div>
-      <p className="mt-4 text-sm text-muted">Prix en francs CFA. Abonnement réglé auprès d&apos;All-In-Tech par Wave, Orange Money ou virement.</p>
+      <p className="mt-4 text-sm text-muted">Prix mensuels en francs CFA. Aucun moyen de paiement demandé pour l&apos;essai.</p>
     </div>
   );
 }
 
 /* ---------- FAQ ---------- */
 
-export function FaqList({ limit, filter }: { limit?: number; filter?: string }) {
-  const items = FAQ.filter((f) => !filter || f.cat === filter).slice(0, limit);
+export function FaqList({ limit, filter, home }: { limit?: number; filter?: string; home?: boolean }) {
+  const items = FAQ.filter((f) => (!filter || f.cat === filter) && (!home || f.home)).slice(0, limit);
   const [open, setOpen] = useState<number | null>(null);
   return (
     <div className="divide-y divide-line border-y border-line">

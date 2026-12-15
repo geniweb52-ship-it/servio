@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Installation, commandes QR, stock en portions, paiements et abonnement : les réponses aux questions des restaurateurs sur SERVIO.",
 };
 
-const CATEGORIES = ["Démarrage", "Commandes", "Paiement", "Abonnement"] as const;
+const CATEGORIES = ["Découvrir", "Commandes", "Paiement", "Abonnement"] as const;
 
 export default function FaqPage() {
   return (

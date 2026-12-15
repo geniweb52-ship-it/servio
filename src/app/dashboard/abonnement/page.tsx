@@ -69,7 +69,7 @@ function Subscription() {
       </div>
 
       <div className="mb-4 mt-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><h2 className="font-display text-xl font-extrabold">Changer d'offre</h2><p className="text-sm text-muted">Deux mois offerts en paiement annuel.</p></div>
+        <div><h2 className="font-display text-xl font-extrabold">Changer d'offre</h2><p className="text-sm text-muted">Tarifs en francs CFA, réglés auprès d'All-In-Tech.</p></div>
         <Segmented value={cycle} onChange={setCycle} options={[{ value: "mensuel", label: "Mensuel" }, { value: "annuel", label: "Annuel · -17 %" }]} />
       </div>
       <div className="grid gap-4 md:grid-cols-3">

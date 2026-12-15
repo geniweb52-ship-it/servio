@@ -25,22 +25,6 @@ export const NAV_LINKS = [
   { href: "/contact", label: "Contact" },
 ] as const;
 
-export interface Pillar { icon: LucideIcon; title: string; text: string }
-
-export const PILLARS: Pillar[] = [
-  { icon: QrCode, title: "Commandes QR & à distance", text: "Sur table par QR code ou depuis le mini-site, sans application." },
-  { icon: Boxes, title: "Stock en portions", text: "Déduction automatique à chaque vente, alertes avant rupture." },
-  { icon: ChefHat, title: "Écran cuisine", text: "Les commandes arrivent en direct, triées par statut." },
-  { icon: CreditCard, title: "Caisse rapide", text: "Espèces, Wave, Orange Money ou carte, rendu monnaie calculé." },
-  { icon: BarChart3, title: "Rapports clairs", text: "Chiffre d'affaires, plats stars, heures de pointe." },
-];
-
-export const STEPS = [
-  { n: "01", title: "Configurez en une soirée", text: "Ajoutez vos plats, vos ingrédients en portions, kg ou litres, et vos tables. Les QR codes s'impriment directement." },
-  { n: "02", title: "Vos clients commandent", text: "Ils scannent le QR de leur table ou passent par votre mini-site pour le retrait et la livraison. Aucun compte à créer." },
-  { n: "03", title: "Tout se synchronise", text: "La cuisine reçoit la commande, la caisse encaisse, le stock se met à jour. Vous suivez tout depuis votre téléphone." },
-];
-
 export interface Space { icon: LucideIcon; role: string; title: string; points: string[]; href: string; cta: string }
 
 export const SPACES: Space[] = [
@@ -107,15 +91,18 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
   },
 ];
 
-export const FAQ: { q: string; a: string; cat: "Démarrage" | "Commandes" | "Paiement" | "Abonnement" }[] = [
-  { cat: "Démarrage", q: "Faut-il installer une application ?", a: "Non. SERVIO fonctionne dans le navigateur, sur téléphone, tablette ou ordinateur. Vos clients n'installent rien non plus : un scan de QR code suffit." },
-  { cat: "Démarrage", q: "Combien de temps pour être opérationnel ?", a: "La plupart des restaurants saisissent leur menu, leur stock et leurs tables en une soirée. L'équipe All-In-Tech peut vous accompagner pour la mise en place." },
-  { cat: "Démarrage", q: "Quel matériel faut-il ?", a: "Un téléphone ou une tablette suffit pour commencer. Une tablette en cuisine et un écran à la caisse rendent le service plus confortable." },
-  { cat: "Commandes", q: "Mes clients doivent-ils créer un compte ?", a: "Non. Ils scannent le QR de leur table ou ouvrent votre mini-site, choisissent leurs plats et valident. Leur nom et leur numéro sont simplement gardés sur leur téléphone pour la prochaine fois." },
-  { cat: "Commandes", q: "Comment fonctionne le stock en portions ?", a: "Vous indiquez pour chaque plat ce qu'il consomme (par exemple 1 portion de riz et 0,2 kg d'oignons). À chaque vente, SERVIO déduit ces quantités et vous alerte quand un ingrédient passe sous son seuil." },
-  { cat: "Commandes", q: "Puis-je gérer la livraison ?", a: "Oui. Le mini-site propose le retrait et la livraison. La commande arrive avec l'adresse et le téléphone du client ; la livraison reste assurée par vos soins." },
-  { cat: "Paiement", q: "Le client paie-t-il en ligne ?", a: "Pas dans cette première version. Le client règle à la réception de sa commande, en espèces, Wave, Orange Money ou carte, et la caisse enregistre le moyen utilisé." },
-  { cat: "Paiement", q: "Comment payer mon abonnement ?", a: "Par Wave, Orange Money ou virement, auprès d'All-In-Tech. Aucune carte bancaire n'est demandée à l'inscription." },
-  { cat: "Abonnement", q: "Puis-je changer d'offre ?", a: "Oui, à tout moment, en contactant All-In-Tech depuis votre espace Abonnement. Le changement prend effet à la période suivante." },
-  { cat: "Abonnement", q: "Que se passe-t-il si je ne renouvelle pas ?", a: "Après une courte période de grâce, l'accès est suspendu jusqu'au renouvellement. Contactez All-In-Tech : nous trouvons ensemble la meilleure solution." },
+export type FaqCategory = "Découvrir" | "Commandes" | "Paiement" | "Abonnement";
+
+/** Questions fréquentes. `home` = affichée sur la page d'accueil. Réponses limitées à ce que le produit fait réellement. */
+export const FAQ: { q: string; a: string; cat: FaqCategory; home?: boolean }[] = [
+  { home: true, cat: "Découvrir", q: "Qu'est-ce que SERVIO ?", a: "SERVIO est une plateforme de gestion de restaurant conçue par All-In-Tech. Elle réunit les commandes (sur place, par QR code et à distance), la caisse, l'écran cuisine, le stock, le menu, l'équipe et les rapports dans un seul outil." },
+  { home: true, cat: "Découvrir", q: "À quels types de restaurants s'adresse SERVIO ?", a: "Aux restaurants, fast-foods, maquis, dibiteries, cafés et traiteurs, du petit établissement de quartier au restaurant avec plusieurs employés." },
+  { home: true, cat: "Commandes", q: "Comment fonctionne la commande par QR code ?", a: "Chaque table a son QR code. Le client le scanne avec son téléphone, consulte la carte, choisit ses plats et valide. La commande arrive aussitôt en cuisine et à la caisse, avec le numéro de table. Le client n'a aucun compte à créer." },
+  { home: true, cat: "Commandes", q: "Puis-je suivre mon stock automatiquement ?", a: "Oui. Pour chaque plat, vous indiquez ce qu'il consomme (par exemple 1 portion de poulet et 0,2 kg d'oignons). À chaque vente, SERVIO déduit ces quantités et vous alerte quand un produit passe sous son seuil. Les entrées, sorties et inventaires se saisissent en quelques touches." },
+  { home: true, cat: "Découvrir", q: "SERVIO fonctionne-t-il sur smartphone ?", a: "Oui. SERVIO s'utilise dans le navigateur, sans installation, sur téléphone, tablette ou ordinateur. Le gérant peut suivre son activité depuis son téléphone, même hors du restaurant." },
+  { home: true, cat: "Découvrir", q: "Plusieurs employés peuvent-ils utiliser la plateforme ?", a: "Oui. Chaque employé a son propre accès selon son rôle : gérant, manager, caissier ou cuisine. Chacun ne voit que ce qui le concerne. Le nombre d'utilisateurs dépend de l'offre choisie." },
+  { home: true, cat: "Abonnement", q: "Comment fonctionne l'abonnement ?", a: "Vous commencez par un essai gratuit de 3 jours. Ensuite, trois offres mensuelles : Essentiel à 5 000 FCFA, Pro à 10 000 FCFA et Business à 15 000 FCFA. Vous pouvez changer d'offre en contactant All-In-Tech depuis votre espace." },
+  { home: true, cat: "Paiement", q: "Le paiement en ligne est-il disponible ?", a: "Pas dans cette version. Le client règle à la réception de sa commande, en espèces, Wave, Orange Money ou carte, et la caisse enregistre le moyen de paiement utilisé." },
+  { cat: "Commandes", q: "Puis-je gérer la livraison et la vente à emporter ?", a: "Oui. Votre mini-site de commande propose le retrait et la livraison. La commande arrive avec le nom, le téléphone et, si besoin, l'adresse du client. La livraison reste assurée par vos soins." },
+  { cat: "Découvrir", q: "Quel matériel faut-il ?", a: "Un téléphone suffit pour commencer. Une tablette en cuisine et un écran à la caisse rendent le service plus confortable." },
 ];

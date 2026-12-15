@@ -82,10 +82,6 @@ function Stage() {
             <TableCard className="absolute -right-[170px] bottom-2 hidden lg:block" />
           </div>
         </div>
-        {/* Sur mobile, le ticket qui arrive en cuisine */}
-        <div className="mx-auto mt-5 max-w-[300px] md:hidden" aria-hidden>
-          <MiniTicket visible={sent} />
-        </div>
       </div>
     </div>
   );
@@ -162,8 +158,8 @@ function Phone({ step }: { step: Step }) {
             "flex h-12 items-center justify-between rounded-[10px] px-3.5 text-white transition-[transform,background-color] duration-150",
             step === 1 ? "scale-[0.97] bg-brand-700" : "bg-brand",
           )}>
-            <span className="flex items-center gap-2 text-[12.5px] font-semibold"><ShoppingBag size={15} /> {step === 1 ? "Envoi…" : "Commander · 3 articles"}</span>
-            <span className="font-mono text-[12.5px] font-bold">4 900 F</span>
+            <span className="flex items-center gap-2 whitespace-nowrap text-[12.5px] font-semibold"><ShoppingBag size={15} /> {step === 1 ? "Envoi…" : "Commander · 3"}</span>
+            <span className="whitespace-nowrap font-mono text-[12.5px] font-bold">4 900 F</span>
           </div>
         </div>
       </div>
@@ -173,12 +169,12 @@ function Phone({ step }: { step: Step }) {
 
 /* ---------- Le chevalet QR posé sur la table ---------- */
 
-function TableCard({ className }: { className?: string }) {
+export function TableCard({ className, n = 4 }: { className?: string; n?: number }) {
   return (
     <div aria-hidden className={cn("w-[150px]", className)}>
       <div className="rounded-[10px] bg-white p-3 text-center shadow-[0_20px_40px_-18px_rgba(9,20,45,.6)]">
         <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">Table</p>
-        <p className="font-display text-[30px] font-bold leading-none text-navy">4</p>
+        <p className="font-display text-[30px] font-bold leading-none text-navy">{n}</p>
         <div className="mx-auto mt-2 grid h-[84px] w-[84px] grid-cols-7 grid-rows-7 gap-[2px] rounded-[4px] bg-white p-1 ring-1 ring-line">
           {QR.map((on, i) => <span key={i} className={on ? "rounded-[1px] bg-navy" : ""} />)}
         </div>
@@ -209,9 +205,9 @@ const RAIL = [
   { n: 42, where: "Livraison · Moussa", min: "4 min", lines: ["1× Attiéké poisson", "1× Coca-Cola 33cl"], status: "preparation" as const, total: "5 200 F" },
 ];
 
-function Dashboard({ sent }: { sent: boolean }) {
+export function Dashboard({ sent, bare }: { sent: boolean; bare?: boolean }) {
   return (
-    <div aria-hidden className="hidden w-full max-w-[820px] overflow-hidden rounded-[12px] bg-canvas shadow-[0_40px_80px_-30px_rgba(9,20,45,.55)] ring-1 ring-black/5 md:block">
+    <div aria-hidden className={cn("w-full overflow-hidden bg-canvas", bare ? "" : "hidden max-w-[820px] rounded-[12px] shadow-[0_40px_80px_-30px_rgba(9,20,45,.55)] ring-1 ring-black/5 md:block")}>
       {/* Barre de l'application */}
       <div className="flex h-10 items-center justify-between bg-white px-4">
         <span className="font-mono text-[10.5px] text-muted">servio.sn/service</span>

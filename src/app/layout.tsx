@@ -6,6 +6,8 @@ import { Toaster } from "@/components/ui/toast";
 import { ConfirmHost } from "@/components/ui/confirm";
 
 export const metadata: Metadata = {
+  // URL publique du site (aperçus de partage). À définir en production via NEXT_PUBLIC_SITE_URL.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: {
     default: "SERVIO — La plateforme tout-en-un pour votre restaurant",
     template: "%s · SERVIO",

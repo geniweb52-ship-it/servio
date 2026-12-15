@@ -4,7 +4,7 @@
  * indicateurs agrégés, jamais le détail des commandes ou du stock.
  */
 import type { Invoice, Plan, PlatformRestaurant, PlatformUser, SubscriptionStatus } from "@/lib/types";
-import { PLAN_CATALOG } from "@/lib/catalog";
+import { PLAN_CATALOG, TRIAL_DAYS } from "@/lib/catalog";
 import { daysAgo, daysAhead, minutesAgo, rng } from "./seed";
 
 export const seedPlans: Plan[] = PLAN_CATALOG;
@@ -15,12 +15,12 @@ const raw: [string, PlatformRestaurant["type"], string, string, string, "essenti
   ["Fast Food Dakar", "fast-food", "Dakar", "Aliou Ndiaye", "78 221 09 87", "pro", "actif", 205],
   ["Maquis Chez Tantie", "maquis", "Thiès", "Adja Mbaye", "76 900 12 34", "essentiel", "impaye", 88],
   ["Le Baobab Grill", "restaurant", "Saly", "Jean-Pierre Mendy", "77 340 55 66", "business", "actif", 260],
-  ["Burger Station", "fast-food", "Dakar", "Serigne Fall", "70 450 11 22", "pro", "essai", 9],
+  ["Burger Station", "fast-food", "Dakar", "Serigne Fall", "70 450 11 22", "pro", "essai", 1],
   ["Dibiterie Keur Mbaye", "maquis", "Rufisque", "Mbaye Seck", "77 880 66 44", "essentiel", "actif", 150],
   ["Café Touba Express", "cafe", "Touba", "Modou Lo", "78 600 70 80", "essentiel", "suspendu", 190],
   ["La Teranga", "restaurant", "Saint-Louis", "Coumba Sall", "77 123 98 76", "pro", "actif", 175],
   ["Chawarma House", "fast-food", "Dakar", "Rami Haddad", "76 777 88 99", "pro", "actif", 64],
-  ["Le Petit Ziguinchor", "restaurant", "Ziguinchor", "Fatou Badji", "77 765 43 21", "essentiel", "essai", 5],
+  ["Le Petit Ziguinchor", "restaurant", "Ziguinchor", "Fatou Badji", "77 765 43 21", "essentiel", "essai", 2],
   ["Thiéboudienne & Co", "restaurant", "Dakar", "Ndèye Gaye", "78 432 10 98", "business", "actif", 400],
 ];
 
@@ -37,7 +37,7 @@ export const seedPlatformRestaurants: PlatformRestaurant[] = raw.map(([name, typ
     subscription: {
       planId, status, cycle: r() < 0.3 ? "annuel" : "mensuel",
       startedAt: daysAgo(age),
-      renewsAt: status === "essai" ? daysAhead(14 - age) : status === "impaye" ? daysAgo(6) : daysAhead(Math.floor(r() * 28) + 2),
+      renewsAt: status === "essai" ? daysAhead(TRIAL_DAYS - age) : status === "impaye" ? daysAgo(6) : daysAhead(Math.floor(r() * 28) + 2),
     },
     monthlyRevenue: active ? Math.round((3_200_000 * scale * (0.7 + r() * 0.6)) / 1000) * 1000 : 0,
     ordersThisMonth: active ? Math.round(800 * scale * (0.7 + r() * 0.6)) : 0,

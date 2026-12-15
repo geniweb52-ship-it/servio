@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, Eye, EyeOff, Info } from "lucide-react";
 import { Button, Field, Input, Logo, Select } from "@/components/ui";
 import { errorMessage } from "@/lib/api/client";
-import { PLAN_CATALOG } from "@/lib/catalog";
+import { PLAN_CATALOG, TRIAL_DAYS } from "@/lib/catalog";
 import { IS_MOCK } from "@/lib/config";
 import { signup, type SignupInput } from "@/lib/services/auth";
 import { cn, fcfa } from "@/lib/utils";
@@ -118,7 +118,7 @@ function Signup() {
                 {step === 0 ? "Votre restaurant" : step === 1 ? "Votre compte gérant" : "Choisissez votre offre"}
               </h1>
               <p className="mt-2 text-muted">
-                {step === 0 ? "Quelques informations pour préparer votre espace." : step === 1 ? "Vous serez l'administrateur de votre restaurant." : "Vous pourrez en changer à tout moment."}
+                {step === 0 ? "Quelques informations pour préparer votre espace." : step === 1 ? "Vous serez l'administrateur de votre restaurant." : `Gratuit pendant ${TRIAL_DAYS} jours, puis selon l'offre choisie.`}
               </p>
 
               {IS_MOCK && (
@@ -203,11 +203,11 @@ function Signup() {
                   <Button type="button" variant="secondary" size="lg" onClick={() => setStep(step - 1)}><ArrowLeft size={16} /> Retour</Button>
                 )}
                 <Button type="submit" size="lg" loading={busy} className="flex-1">
-                  {step < STEPS.length - 1 ? <>Continuer <ArrowRight size={16} /></> : <>Créer mon compte <ArrowRight size={16} /></>}
+                  {step < STEPS.length - 1 ? <>Continuer <ArrowRight size={16} /></> : <>Démarrer mon essai gratuit <ArrowRight size={16} /></>}
                 </Button>
               </div>
               {step === STEPS.length - 1 && (
-                <p className="mt-4 text-center text-xs text-muted">Aucun paiement en ligne. L&apos;abonnement se règle auprès d&apos;All-In-Tech.</p>
+                <p className="mt-4 text-center text-xs text-muted">{TRIAL_DAYS} jours d&apos;essai gratuit. Aucun moyen de paiement demandé.</p>
               )}
             </form>
           )}
@@ -216,7 +216,7 @@ function Signup() {
 
       <aside className="relative hidden overflow-hidden bg-navy p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="relative">
-          <p className="text-sm font-bold uppercase tracking-wider text-brand">Récapitulatif</p>
+          <p className="text-sm font-bold uppercase tracking-wider text-brand">Récapitulatif · essai gratuit {TRIAL_DAYS} jours</p>
           <h2 className="mt-3 font-display text-3xl font-bold leading-tight">{form.restaurantName || "Votre restaurant"}</h2>
           <p className="mt-1 text-white/60">{form.type} · {form.city}</p>
           <div className="mt-8 rounded-2xl bg-white/[0.07] p-5 ring-1 ring-white/10">
@@ -231,7 +231,7 @@ function Signup() {
             </ul>
           </div>
         </div>
-        <p className="relative text-sm text-white/50">Sans engagement · Sans frais d&apos;installation · Accompagnement au démarrage</p>
+        <p className="relative text-sm text-white/50">{TRIAL_DAYS} jours d&apos;essai gratuit · Sans engagement</p>
       </aside>
     </div>
   );
