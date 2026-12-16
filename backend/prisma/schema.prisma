@@ -1,0 +1,528 @@
+// Schéma SERVIO — aligné sur les types du frontend (src/lib/types.ts).
+// Les valeurs d'énumération sont en minuscules : l'API renvoie exactement ce que le frontend attend.
+// Montants en FCFA entiers ; quantités de stock en décimal (kg, litres).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/**
+ * ------------------------------------------------------------------
+ */
+/**
+ * Énumérations
+ */
+/**
+ * ------------------------------------------------------------------
+ */
+
+enum Role {
+  super_admin
+  gerant
+  manager
+  caissier
+  cuisine
+}
+
+enum MovementType {
+  entree
+  sortie
+  vente
+  ajustement
+}
+
+enum OrderChannel {
+  table
+  comptoir
+  emporter
+  livraison
+}
+
+enum OrderStatus {
+  nouvelle
+  preparation
+  prete
+  terminee
+  annulee
+}
+
+enum PaymentMethod {
+  especes
+  wave
+  orange_money
+  carte
+}
+
+enum PlanId {
+  essentiel
+  pro
+  business
+}
+
+enum SubscriptionStatus {
+  essai
+  actif
+  impaye
+  suspendu
+  resilie
+}
+
+enum BillingCycle {
+  mensuel
+  annuel
+}
+
+enum InvoiceStatus {
+  payee
+  en_attente
+  en_retard
+  annulee
+}
+
+/**
+ * ------------------------------------------------------------------
+ */
+/**
+ * Restaurant & utilisateurs
+ */
+/**
+ * ------------------------------------------------------------------
+ */
+
+model Restaurant {
+  id                     String   @id @default(cuid())
+  name                   String
+  slug                   String   @unique
+  /**
+   * Type déclaré à l'inscription : Restaurant, Fast-food, Maquis…
+   */
+  type                   String   @default("Restaurant")
+  tagline                String   @default("")
+  phone                  String   @default("")
+  address                String   @default("")
+  city                   String   @default("Dakar")
+  logoColor              String   @default("#10264F")
+  isOpen                 Boolean  @default(true)
+  openingHours           String   @default("")
+  acceptsTakeaway        Boolean  @default(true)
+  acceptsDelivery        Boolean  @default(false)
+  deliveryFee            Int      @default(0)
+  minDeliveryOrder       Int      @default(0)
+  managerCanManageTables Boolean  @default(false)
+  lateAfterMinutes       Int      @default(20)
+  /**
+   * Prochain numéro de commande (incrémenté dans la transaction de création).
+   */
+  nextOrderNumber        Int      @default(1)
+  /// Archivé par All-In-Tech : masqué des listes, accès bloqué, données conservées (jamais supprimé).
+  archivedAt             DateTime?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  users        User[]
+  subscription Subscription?
+  invoices     Invoice[]
+  stockItems   StockItem[]
+  categories   MenuCategory[]
+  dishes       Dish[]
+  tables       DiningTable[]
+  orders       Order[]
+}
+
+model User {
+  id           String      @id @default(cuid())
+  /**
+   * Vide uniquement pour le super-admin All-In-Tech.
+   */
+  restaurantId String?
+  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String
+  email        String      @unique
+  phone        String      @default("")
+  passwordHash String
+  role         Role        @default(manager)
+  active       Boolean     @default(true)
+  lastSeenAt   DateTime?
+  /// Mot de passe temporaire donné par All-In-Tech : à changer à la prochaine connexion.
+  mustChangePassword Boolean @default(false)
+  /// Jetons émis avant cette date refusés (« déconnecter partout », mot de passe réinitialisé).
+  sessionsRevokedAt  DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([restaurantId])
+}
+
+/**
+ * ------------------------------------------------------------------
+ */
+/**
+ * Abonnements
+ */
+/**
+ * ------------------------------------------------------------------
+ */
+
+model Plan {
+  id           PlanId   @id
+  name         String
+  monthlyPrice Int
+  yearlyPrice  Int
+  description  String
+  features     String[]
+  /**
+   * null = illimité
+   */
+  maxUsers     Int?
+  maxTables    Int?
+  maxDishes    Int?
+  highlighted  Boolean  @default(false)
+  active       Boolean  @default(true)
+
+  subscriptions Subscription[]
+  invoices      Invoice[]
+}
+
+model Subscription {
+  id           String             @id @default(cuid())
+  restaurantId String             @unique
+  restaurant   Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  /**
+   * Offre payée. Vide pendant l'essai : elle est choisie au moment du paiement auprès d'All-In-Tech.
+   */
+  planId       PlanId?
+  plan         Plan?              @relation(fields: [planId], references: [id])
+  status       SubscriptionStatus @default(essai)
+  cycle        BillingCycle       @default(mensuel)
+  startedAt    DateTime           @default(now())
+  /**
+   * Fin de l'essai ou date du prochain renouvellement.
+   */
+  renewsAt     DateTime
+
+  /**
+   * Demande du gérant (offre souhaitée), en attente du paiement externe.
+   * Le super-admin l'active après avoir reçu le règlement (Wave, Orange Money, espèces).
+   */
+  requestedPlanId PlanId?
+  requestedCycle  BillingCycle?
+  requestedAt     DateTime?
+}
+
+model Invoice {
+  id           String         @id @default(cuid())
+  number       String         @unique
+  restaurantId String
+  restaurant   Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  planId       PlanId
+  plan         Plan           @relation(fields: [planId], references: [id])
+  amount       Int
+  status       InvoiceStatus  @default(en_attente)
+  method       PaymentMethod?
+  issuedAt     DateTime       @default(now())
+  paidAt       DateTime?
+  cancelledAt  DateTime?
+  cancelReason String?
+
+  @@index([restaurantId, issuedAt])
+}
+
+/**
+ * ------------------------------------------------------------------
+ */
+/**
+ * Stock
+ */
+/**
+ * ------------------------------------------------------------------
+ */
+
+model StockItem {
+  id             String     @id @default(cuid())
+  restaurantId   String
+  restaurant     Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name           String
+  /**
+   * portion, pièce, canette, kg, litre…
+   */
+  unit           String
+  category       String     @default("")
+  quantity       Decimal    @default(0) @db.Decimal(12, 3)
+  alertThreshold Decimal    @default(0) @db.Decimal(12, 3)
+  /**
+   * Coût d'achat d'une unité, en FCFA.
+   */
+  unitCost       Int        @default(0)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  movements   StockMovement[]
+  recipeLines RecipeLine[]
+
+  @@index([restaurantId])
+}
+
+model StockMovement {
+  id           String       @id @default(cuid())
+  restaurantId String
+  stockItemId  String
+  stockItem    StockItem    @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+  type         MovementType
+  /**
+   * Positif = entrée, négatif = sortie.
+   */
+  quantity     Decimal      @db.Decimal(12, 3)
+  reason       String?
+  orderId      String?
+  /**
+   * Copies au moment du mouvement, pour l'historique.
+   */
+  orderNumber  Int?
+  userId       String?
+  userName     String?
+  createdAt    DateTime     @default(now())
+
+  @@index([restaurantId, createdAt])
+  @@index([stockItemId, createdAt])
+}
+
+/**
+ * ------------------------------------------------------------------
+ */
+/**
+ * Menu
+ */
+/**
+ * ------------------------------------------------------------------
+ */
+
+model MenuCategory {
+  id           String     @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String
+  position     Int        @default(0)
+  dishes       Dish[]
+
+  @@index([restaurantId])
+}
+
+model Dish {
+  id           String       @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  categoryId   String
+  category     MenuCategory @relation(fields: [categoryId], references: [id])
+  name         String
+  description  String       @default("")
+  price        Int
+  image        String?
+  active       Boolean      @default(true)
+  popular      Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  recipe       RecipeLine[]
+
+  @@index([restaurantId])
+}
+
+model RecipeLine {
+  dishId      String
+  dish        Dish      @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  stockItemId String
+  stockItem   StockItem @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+  quantity    Decimal   @db.Decimal(12, 3)
+
+  @@id([dishId, stockItemId])
+}
+
+/**
+ * ------------------------------------------------------------------
+ */
+/**
+ * Tables & commandes
+ */
+/**
+ * ------------------------------------------------------------------
+ */
+
+model DiningTable {
+  id           String     @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String
+  zone         String     @default("Salle")
+  seats        Int        @default(4)
+  /**
+   * Jeton imprévisible utilisé dans l'URL du QR.
+   */
+  qrToken      String     @unique @default(cuid())
+  orders       Order[]
+
+  @@index([restaurantId])
+}
+
+model Order {
+  id              String         @id @default(cuid())
+  restaurantId    String
+  restaurant      Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  number          Int
+  channel         OrderChannel
+  tableId         String?
+  table           DiningTable?   @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  tableName       String?
+  customerName    String?
+  customerPhone   String?
+  deliveryAddress String?
+  note            String?
+  subtotal        Int
+  deliveryFee     Int            @default(0)
+  total           Int
+  status          OrderStatus    @default(nouvelle)
+  paid            Boolean        @default(false)
+  paymentMethod   PaymentMethod?
+  /**
+   * Montant remis en espèces (rendu monnaie).
+   */
+  cashReceived    Int?
+  cashierName     String?
+  acceptedAt      DateTime?
+  readyAt         DateTime?
+  cancelledAt     DateTime?
+  /**
+   * Commande payée puis annulée : l'argent a été rendu au client (gérant / manager uniquement).
+   */
+  refundedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  items           OrderItem[]
+
+  @@unique([restaurantId, number])
+  @@index([restaurantId, status, createdAt])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dishId    String
+  /**
+   * Copies au moment de la vente.
+   */
+  name      String
+  unitPrice Int
+  quantity  Int
+  note      String?
+
+  @@index([orderId])
+}
+
+// ---------------------------------------------------------------------------
+// Sécurité et supervision de la plateforme (espace super-admin)
+// ---------------------------------------------------------------------------
+
+/// Double authentification (TOTP) — stockage de MfaService (@nestjs/authentication).
+/// Pas de clé étrangère : le contrat de stockage du paquet est testé avec des identifiants arbitraires.
+model MfaTotp {
+  userId        String  @id
+  /// Secret chiffré (AES-256-GCM, clé MFA_ENCRYPTION_KEY), jamais en clair.
+  secret        String
+  confirmed     Boolean @default(false)
+  pendingSecret String?
+  lastUsedStep  Int?
+}
+
+model MfaRecoveryCode {
+  userId String
+  hash   String
+
+  @@id([userId, hash])
+}
+
+model MfaFailure {
+  id     BigInt @id @default(autoincrement())
+  userId String
+  /// Epoch en millisecondes (horloge de MfaService).
+  at     BigInt
+
+  @@index([userId, at])
+}
+
+/// Étape intermédiaire de connexion d'un super-admin : mot de passe vérifié, code à 6 chiffres attendu.
+model MfaChallenge {
+  /// SHA-256 du jeton remis au navigateur (le jeton lui-même n'est jamais stocké).
+  id        String   @id
+  userId    String
+  purpose   String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+/// Chaque tentative de connexion (réussie ou non) : verrouillage après 5 échecs et page Sécurité.
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  at        DateTime @default(now())
+  email     String
+  userId    String?
+  success   Boolean
+  /// ok | mauvais_identifiants | verrouille | code_2fa_incorrect
+  reason    String
+  ip        String?
+  userAgent String?
+  /// Échec déjà « pardonné » (connexion réussie ou déverrouillage par All-In-Tech).
+  cleared   Boolean  @default(false)
+
+  @@index([email, at])
+  @@index([at])
+}
+
+/// Journal des actions sensibles : qui a fait quoi, quand, depuis où.
+model AuditLog {
+  id           String   @id @default(cuid())
+  at           DateTime @default(now())
+  actorId      String?
+  actorName    String
+  actorRole    String?
+  action       String
+  summary      String
+  targetType   String?
+  targetId     String?
+  restaurantId String?
+  details      Json?
+  ip           String?
+
+  @@index([at])
+  @@index([restaurantId, at])
+  @@index([action, at])
+}
+
+/// Erreurs regroupées (même message, même route) : API (500) et navigateur.
+model ErrorLog {
+  id               String    @id @default(cuid())
+  fingerprint      String    @unique
+  /// api | web
+  source           String
+  status           Int?
+  method           String?
+  path             String?
+  message          String
+  stack            String?
+  count            Int       @default(1)
+  firstAt          DateTime  @default(now())
+  lastAt           DateTime  @default(now())
+  lastUserId       String?
+  lastRestaurantId String?
+  lastRequestId    String?
+  userAgent        String?
+  resolvedAt       DateTime?
+  resolvedBy       String?
+
+  @@index([resolvedAt, lastAt])
+}
