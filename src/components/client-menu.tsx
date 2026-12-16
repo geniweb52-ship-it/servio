@@ -3,8 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bike, Clock, Flame, MapPin, Minus, Phone, Plus, Search, ShoppingBag, UtensilsCrossed, X, ChevronRight, Trash2 } from "lucide-react";
-import { Button, DishImage, Field, Input, Textarea, useHydrated } from "@/components/ui";
-import { dishCapacity, useServio } from "@/lib/store";
+import { Button, DishImage, Field, Input, Textarea, toast } from "@/components/ui";
+import { useHydrated } from "@/lib/hooks";
+import { dishCapacity } from "@/lib/domain/stock";
+import { useServio } from "@/lib/store/restaurant";
+import { placePublicOrder, type PlaceOrderInput } from "@/lib/services/orders";
+import { rememberOrder, saveCustomer } from "@/lib/services/public";
 import type { Dish, OrderChannel, PaymentMethod } from "@/lib/types";
 import { cn, fcfa } from "@/lib/utils";
 
@@ -13,7 +17,7 @@ interface CartLine { dishId: string; quantity: number; note?: string }
 export function ClientMenu({ slug, tableId }: { slug: string; tableId?: string }) {
   const hydrated = useHydrated();
   const router = useRouter();
-  const { restaurant, dishes, categories, stock, tables, placeOrder } = useServio();
+  const { restaurant, dishes, categories, stock, tables } = useServio();
   const table = tableId ? tables.find((t) => t.id === tableId) : undefined;
   const isTable = !!tableId;
 
@@ -74,6 +78,16 @@ export function ClientMenu({ slug, tableId }: { slug: string; tableId?: string }
       if (idx >= 0) return c.map((l, i) => (i === idx ? { ...l, quantity: l.quantity + quantity } : l));
       return [...c, { dishId: dish.id, quantity, note: note || undefined }];
     });
+  };
+
+  const send = async (info: Omit<PlaceOrderInput, "channel" | "tableId" | "items">) => {
+    const order = await placePublicOrder(slug, {
+      channel, tableId, ...info,
+      items: lines.map((l) => ({ dishId: l.dishId, name: l.dish.name, unitPrice: l.dish.price, quantity: l.quantity, note: l.note })),
+    });
+    rememberOrder(slug, order.id);
+    setCart([]); sessionStorage.removeItem(cartKey);
+    router.push(`/r/${slug}/commande/${order.id}`);
   };
 
   if (!hydrated) return <MenuSkeleton />;
@@ -220,11 +234,7 @@ export function ClientMenu({ slug, tableId }: { slug: string; tableId?: string }
               tableName={table?.name}
               disabled={!restaurant.isOpen}
               setCart={setCart} capacityLeft={capacityLeft}
-              onSubmit={(info) => {
-                const order = placeOrder({ channel, tableId, ...info, items: lines.map((l) => ({ dishId: l.dishId, name: l.dish.name, unitPrice: l.dish.price, quantity: l.quantity, note: l.note })) });
-                setCart([]); sessionStorage.removeItem(cartKey);
-                router.push(`/r/${slug}/commande/${order.id}`);
-              }}
+              onSubmit={send}
             />
           </div>
         </aside>
@@ -252,11 +262,7 @@ export function ClientMenu({ slug, tableId }: { slug: string; tableId?: string }
               tableName={table?.name}
               disabled={!restaurant.isOpen}
               setCart={setCart} capacityLeft={capacityLeft} onClose={() => setCartOpen(false)}
-              onSubmit={(info) => {
-                const order = placeOrder({ channel, tableId, ...info, items: lines.map((l) => ({ dishId: l.dishId, name: l.dish.name, unitPrice: l.dish.price, quantity: l.quantity, note: l.note })) });
-                setCart([]); sessionStorage.removeItem(cartKey);
-                router.push(`/r/${slug}/commande/${order.id}`);
-              }}
+              onSubmit={send}
             />
           </div>
         </div>
@@ -311,7 +317,7 @@ function DishSheet({ dish, maxQty, onClose, onAdd }: { dish: Dish; maxQty: numbe
 function Cart({ lines, channel, subtotal, fee, isTable, tableName, disabled, setCart, capacityLeft, onClose, onSubmit }: {
   lines: (CartLine & { dish: Dish })[]; channel: OrderChannel; subtotal: number; fee: number; isTable: boolean; tableName?: string; disabled: boolean;
   setCart: React.Dispatch<React.SetStateAction<CartLine[]>>; capacityLeft: (d: Dish) => number; onClose?: () => void;
-  onSubmit: (info: { customerName?: string; customerPhone?: string; deliveryAddress?: string; note?: string; paymentMethod?: PaymentMethod }) => void;
+  onSubmit: (info: { customerName?: string; customerPhone?: string; deliveryAddress?: string; note?: string; paymentMethod?: PaymentMethod }) => Promise<void>;
 }) {
   const restaurant = useServio((s) => s.restaurant);
   const [step, setStep] = useState<"cart" | "info">("cart");
@@ -336,16 +342,21 @@ function Cart({ lines, channel, subtotal, fee, isTable, tableName, disabled, set
       return q <= 0 ? [] : [{ ...l, quantity: q }];
     }));
 
-  const submit = () => {
+  const submit = async () => {
     setSending(true);
-    if (!isTable) localStorage.setItem("servio-customer", JSON.stringify({ name: info.name, phone: info.phone, address: info.address }));
-    setTimeout(() => onSubmit({
-      customerName: info.name.trim() || undefined,
-      customerPhone: info.phone.trim() || undefined,
-      deliveryAddress: channel === "livraison" ? info.address.trim() : undefined,
-      note: info.note.trim() || undefined,
-      paymentMethod: payment,
-    }), 450);
+    if (!isTable) saveCustomer({ name: info.name, phone: info.phone, address: info.address });
+    try {
+      await onSubmit({
+        customerName: info.name.trim() || undefined,
+        customerPhone: info.phone.trim() || undefined,
+        deliveryAddress: channel === "livraison" ? info.address.trim() : undefined,
+        note: info.note.trim() || undefined,
+        paymentMethod: payment,
+      });
+    } catch {
+      setSending(false);
+      toast.error("La commande n'a pas pu être envoyée. Réessayez.");
+    }
   };
 
   const header = (

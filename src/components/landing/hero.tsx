@@ -3,8 +3,9 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AlertTriangle, ArrowRight, Banknote, Bell, Check, Minus, Plus, ShoppingBag } from "lucide-react";
+import { AlertTriangle, ArrowRight, Banknote, Bell, CalendarCheck, Check, Coins, Minus, Plus, QrCode, ShoppingBag, Smartphone } from "lucide-react";
 import { OrderNo, Stamp, Ticket } from "@/components/servio/ticket";
+import { TRIAL_DAYS } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
 const img = (id: string, w = 240) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`;
@@ -15,30 +16,35 @@ const img = (id: string, w = 240) => `https://images.unsplash.com/${id}?auto=for
 
 export function LandingHero() {
   return (
-    <section className="relative overflow-hidden bg-white">
-      <div className="mx-auto max-w-[1200px] px-5 pt-8 sm:px-8 sm:pt-14 lg:pt-16">
+    <section className="relative overflow-hidden bg-linear-to-b from-white via-white to-canvas">
+      <div className="mx-auto max-w-[1200px] px-5 pt-6 sm:px-8 sm:pt-10 lg:pt-12">
         <div className="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-10">
           <div className="lg:col-span-7">
-            <p className="animate-in font-mono text-[11.5px] font-semibold uppercase tracking-[0.12em] text-brand-700">
-              La gestion restaurant, enfin simplifiée
+            <p className="animate-in inline-flex items-center gap-2 rounded-full border border-line bg-white py-1 pl-1.5 pr-3 text-[12.5px] font-medium text-ink-2 shadow-[0_1px_2px_rgba(9,20,45,.05)]">
+              <span className="rounded-full bg-brand/10 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-brand-700">Inclus</span>
+              Commande QR sur table, sans application
             </p>
-            <h1 className="animate-in mt-4 font-display text-[36px] font-bold leading-[1.04] tracking-[-0.035em] text-navy [animation-delay:60ms] sm:text-[52px] lg:text-[60px]">
-              Votre restaurant mérite mieux qu&apos;une <span className="text-brand">gestion compliquée.</span>
+            <h1 className="animate-in mt-4 font-display text-[34px] font-bold leading-[1.05] tracking-[-0.035em] text-navy [animation-delay:60ms] sm:text-[46px] lg:text-[54px]">
+              Commandes, stock, caisse&nbsp;: tout votre restaurant <span className="text-brand">au même endroit.</span>
             </h1>
           </div>
-          <div className="animate-in [animation-delay:120ms] lg:col-span-5 lg:pb-2">
-            <p className="text-[16.5px] leading-relaxed text-ink-2 sm:text-[17px]">
-              Gérez vos commandes, votre stock, vos tables et votre équipe depuis une seule plateforme. Concentrez-vous sur votre restaurant, SERVIO s&apos;occupe du reste.
+          <div className="animate-in [animation-delay:120ms] lg:col-span-5 lg:pb-1">
+            <p className="text-[16px] leading-relaxed text-ink-2 sm:text-[16.5px]">
+              Vos clients commandent depuis leur table, la cuisine reçoit le ticket, le stock se met à jour tout seul. Vous suivez votre caisse en temps réel, même depuis votre téléphone.
             </p>
-            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row lg:flex-col xl:flex-row">
-              <Link href="/inscription" className="group inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-brand px-5 text-[15px] font-semibold text-white transition-[background-color,transform] hover:bg-brand-600 active:scale-[0.98]">
-                Découvrir SERVIO <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
+            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row lg:flex-col xl:flex-row">
+              <Link href="/inscription" className="group inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-brand px-5 text-[15px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(255,133,27,.7)] transition-[background-color,transform] hover:bg-brand-600 active:scale-[0.98]">
+                Essayer gratuitement · {TRIAL_DAYS} jours <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
               </Link>
-              <a href="#comment-ca-marche" className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-md border border-line px-5 text-[15px] font-semibold text-navy transition-colors hover:border-navy/30 hover:bg-canvas">
-                Voir comment ça marche
+              <a href="#comment-ca-marche" className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-line bg-white px-5 text-[15px] font-semibold text-navy transition-colors hover:border-navy/30 hover:bg-canvas">
+                <QrCode size={16} /> Voir comment ça marche
               </a>
             </div>
-            <p className="mt-4 text-[13px] text-muted">Simple à utiliser <span className="mx-1 text-line">•</span> Accessible sur mobile <span className="mx-1 text-line">•</span> Pensé pour les restaurateurs</p>
+            <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-ink-2">
+              <li className="flex items-center gap-1.5"><CalendarCheck size={14} className="text-ok" />Sans moyen de paiement</li>
+              <li className="flex items-center gap-1.5"><Smartphone size={14} className="text-ok" />Wave &amp; Orange Money</li>
+              <li className="flex items-center gap-1.5"><Coins size={14} className="text-ok" />Prix en FCFA</li>
+            </ul>
           </div>
         </div>
       </div>
@@ -71,7 +77,7 @@ function Stage() {
   const step = useLoop();
   const sent = step >= 2;
   return (
-    <div className="relative mt-10 sm:mt-14">
+    <div className="relative mt-8 sm:mt-10">
       {/* Le passe : bande bleu nuit pleine largeur sur laquelle repose la scène */}
       <div className="absolute inset-x-0 bottom-0 top-[38%] bg-navy" />
       <div className="relative mx-auto max-w-[1200px] px-5 pb-10 sm:px-8 sm:pb-14">

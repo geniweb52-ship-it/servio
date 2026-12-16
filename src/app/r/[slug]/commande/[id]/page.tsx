@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Bike, Check, ChefHat, Clock, MapPin, ShoppingBag, UtensilsCrossed, XCircle } from "lucide-react";
-import { useHydrated } from "@/components/ui";
+import { useHydrated } from "@/lib/hooks";
 import { useOrderLookup } from "@/components/client-menu";
-import { useServio } from "@/lib/store";
+import { useServio } from "@/lib/store/restaurant";
 import type { OrderStatus } from "@/lib/types";
 import { channelLabel, clock, cn, fcfa, paymentLabel } from "@/lib/utils";
 
