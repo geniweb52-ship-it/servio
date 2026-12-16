@@ -12,7 +12,7 @@
  */
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { IS_MOCK } from "@/lib/config";
+import { IS_DEMO, IS_MOCK } from "@/lib/config";
 import { consumptionOf, round3 } from "@/lib/domain/stock";
 import type {
   Dish, MenuCategory, Order, Restaurant, StaffMember, StockItem, StockMovement, Subscription, Table,
@@ -54,12 +54,13 @@ export const demoState = (): RestaurantState => ({
   nextOrderNumber: 1101,
 });
 
-export const STORE_KEY = "servio-demo-v2";
+// La démo de l'accueil (/demo) vit dans l'onglet seulement, à part de tout vrai compte.
+export const STORE_KEY = IS_DEMO ? "servio-tryout-data" : "servio-demo-v2";
 
 export const useServio = create<RestaurantState>()(
   persist(() => (IS_MOCK ? demoState() : emptyState()), {
     name: STORE_KEY,
-    storage: createJSONStorage(() => (IS_MOCK ? localStorage : sessionStorage)),
+    storage: createJSONStorage(() => (IS_MOCK && !IS_DEMO ? localStorage : sessionStorage)),
     skipHydration: !IS_MOCK,
   }),
 );

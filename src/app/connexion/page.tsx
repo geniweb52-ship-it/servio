@@ -9,6 +9,8 @@ import { errorMessage } from "@/lib/api/client";
 import { roleHome, roleLabel } from "@/lib/auth/roles";
 import { IS_MOCK } from "@/lib/config";
 import { demoAccounts, login } from "@/lib/services/auth";
+import type { SessionUser } from "@/lib/auth/session";
+import { MfaStep } from "@/components/auth/mfa-step";
 import type { Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -26,13 +28,18 @@ function Login() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Super-admin : étape de double authentification après le mot de passe.
+  const [mfa, setMfa] = useState<{ step: "setup" | "verify"; challenge: string } | null>(null);
+
+  const go = (user: SessionUser) => router.push(next && next.startsWith("/") ? next : roleHome[user.role]);
 
   const submit = async (e?: string, p?: string) => {
     setError(null);
     setBusy(e ?? "form");
     try {
-      const user = await login(e ?? email, p ?? password);
-      router.push(next && next.startsWith("/") ? next : roleHome[user.role]);
+      const res = await login(e ?? email, p ?? password);
+      if (res.kind === "mfa") { setMfa({ step: res.step, challenge: res.challenge }); setPassword(""); setBusy(null); return; }
+      go(res.user);
     } catch (err) {
       setError(errorMessage(err));
       setBusy(null);
@@ -44,6 +51,9 @@ function Login() {
       <div className="flex flex-col px-5 py-6 sm:px-12 sm:py-8">
         <Link href="/" className="w-fit"><Logo /></Link>
         <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-10 animate-in">
+          {mfa ? (
+            <MfaStep step={mfa.step} challenge={mfa.challenge} email={email} onDone={go} onCancel={() => setMfa(null)} />
+          ) : (<>
           <h1 className="font-display text-3xl font-extrabold">Bon retour</h1>
           <p className="mt-2 text-[15px] text-muted">Connectez-vous à votre espace SERVIO.</p>
 
@@ -91,6 +101,7 @@ function Login() {
           )}
 
           <p className="mt-8 text-center text-sm text-muted">Pas encore client ? <Link href="/inscription" className="font-semibold text-brand-700 hover:underline">Créer mon restaurant</Link></p>
+          </>)}
         </div>
         <p className="text-xs text-muted">© {new Date().getFullYear()} SERVIO · une solution All-In-Tech</p>
       </div>

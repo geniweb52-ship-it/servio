@@ -10,7 +10,8 @@ import { mockDelay } from "./_shared";
 
 export async function saveDish(dish: Omit<Dish, "id"> & { id?: string }) {
   if (IS_MOCK) { await mockDelay(); const saved = { ...dish, id: dish.id ?? uid("d") }; local.upsert("dishes", saved); return saved; }
-  const saved = dish.id ? await http.patch<Dish>(endpoints.menu.dish(dish.id), dish) : await http.post<Dish>(endpoints.menu.dishes, dish);
+  const res = dish.id ? await http.patch<Dish>(endpoints.menu.dish(dish.id), dish) : await http.post<Dish>(endpoints.menu.dishes, dish);
+  const saved = { ...res, image: res.image ?? undefined }; // l'API renvoie null pour « pas de photo »
   local.upsert("dishes", saved);
   return saved;
 }

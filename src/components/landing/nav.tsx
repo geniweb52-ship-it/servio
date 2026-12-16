@@ -29,6 +29,7 @@ export function LandingNav({ cta = "Commencer gratuitement" }: { cta?: string })
   const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
+    <>
     <header className={cn("sticky top-0 z-50 bg-white/90 backdrop-blur-md transition-shadow duration-200", scrolled && "shadow-[0_1px_0_var(--color-line)]")}>
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-5 sm:px-8">
         <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="SERVIO, accueil">
@@ -65,8 +66,11 @@ export function LandingNav({ cta = "Commencer gratuitement" }: { cta?: string })
           </button>
         </div>
       </div>
+    </header>
 
-      {/* Menu mobile : plein écran sous la barre, CTA toujours en bas */}
+      {/* Menu mobile : plein écran sous la barre, CTA toujours en bas.
+          Volontairement HORS du <header> : son backdrop-blur crée un bloc conteneur
+          pour les éléments `fixed`, ce qui réduisait ce panneau à une hauteur nulle. */}
       <div id="menu-mobile" hidden={!open} className="fixed inset-x-0 bottom-0 top-16 z-40 flex flex-col bg-white xl:hidden">
         <nav className="flex-1 overflow-y-auto px-5 pt-2" aria-label="Navigation mobile">
           {NAV_LINKS.map((l, i) => (
@@ -84,6 +88,6 @@ export function LandingNav({ cta = "Commencer gratuitement" }: { cta?: string })
           <Link href="/connexion" className="flex h-12 items-center justify-center rounded-md text-[15px] font-medium text-navy">Se connecter</Link>
         </div>
       </div>
-    </header>
+    </>
   );
 }

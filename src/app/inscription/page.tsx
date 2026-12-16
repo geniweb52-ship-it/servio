@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { Suspense, useState, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { roleHome } from "@/lib/auth/roles";
 import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, Eye, EyeOff, Info } from "lucide-react";
 import { Button, Field, Input, Logo, Select } from "@/components/ui";
 import { errorMessage } from "@/lib/api/client";
@@ -13,7 +14,7 @@ import { cn, fcfa } from "@/lib/utils";
 
 const TYPES = ["Restaurant", "Fast-food", "Maquis", "Dibiterie", "Café / salon de thé", "Traiteur", "Autre"];
 const CITIES = ["Dakar", "Pikine", "Guédiawaye", "Rufisque", "Thiès", "Mbour", "Saint-Louis", "Touba", "Kaolack", "Ziguinchor", "Autre"];
-const STEPS = ["Restaurant", "Compte", "Offre"] as const;
+const STEPS = ["Restaurant", "Compte"] as const;
 
 type Form = SignupInput & { confirm: string };
 type Errors = Partial<Record<keyof Form, string>>;
@@ -23,10 +24,9 @@ export default function SignupPage() {
 }
 
 function Signup() {
-  const params = useSearchParams();
-  const initialPlan = PLAN_CATALOG.some((p) => p.id === params.get("offre")) ? params.get("offre")! : "pro";
+  const router = useRouter();
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState<Form>({ restaurantName: "", type: "Restaurant", city: "Dakar", ownerName: "", phone: "", email: "", password: "", confirm: "", planId: initialPlan });
+  const [form, setForm] = useState<Form>({ restaurantName: "", type: "Restaurant", city: "Dakar", ownerName: "", phone: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState<Errors>({});
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -64,7 +64,9 @@ function Signup() {
     try {
       const { confirm: _c, ...input } = form;
       void _c;
-      await signup(input);
+      const user = await signup(input);
+      // Mode API : le compte est créé et connecté, l'essai démarre tout de suite.
+      if (user) { router.replace(roleHome[user.role]); return; }
       setDone(true);
     } catch (err) {
       setError(errorMessage(err));
@@ -73,7 +75,6 @@ function Signup() {
     }
   };
 
-  const plan = PLAN_CATALOG.find((p) => p.id === form.planId)!;
 
   return (
     <div className="grid min-h-dvh bg-canvas lg:grid-cols-[1fr_minmax(420px,40%)]">
@@ -115,10 +116,10 @@ function Signup() {
               </ol>
 
               <h1 className="font-display text-[28px] font-bold tracking-tight text-navy sm:text-[32px]">
-                {step === 0 ? "Votre restaurant" : step === 1 ? "Votre compte gérant" : "Choisissez votre offre"}
+                {step === 0 ? "Votre restaurant" : "Votre compte gérant"}
               </h1>
               <p className="mt-2 text-muted">
-                {step === 0 ? "Quelques informations pour préparer votre espace." : step === 1 ? "Vous serez l'administrateur de votre restaurant." : `Gratuit pendant ${TRIAL_DAYS} jours, puis selon l'offre choisie.`}
+                {step === 0 ? `Quelques informations pour préparer votre espace. Vous profitez de ${TRIAL_DAYS} jours d'essai gratuit.` : "Vous serez l'administrateur de votre restaurant."}
               </p>
 
               {IS_MOCK && (
@@ -169,29 +170,6 @@ function Signup() {
                     </Field>
                   </>
                 )}
-                {step === 2 && (
-                  <div role="radiogroup" aria-label="Offre" className="grid gap-3">
-                    {PLAN_CATALOG.filter((p) => p.active).map((p) => {
-                      const on = form.planId === p.id;
-                      return (
-                        <button
-                          key={p.id} type="button" role="radio" aria-checked={on} onClick={() => set("planId", p.id)}
-                          className={cn("flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition", on ? "border-brand bg-brand-50/60" : "border-line bg-surface hover:border-navy/20")}
-                        >
-                          <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-full border-2", on ? "border-brand bg-brand" : "border-line")}>{on && <span className="h-2 w-2 rounded-full bg-white" />}</span>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex items-center gap-2 font-bold text-navy">{p.name} {p.highlighted && <span className="rounded-md bg-brand px-1.5 py-0.5 text-[10px] font-bold text-white">Le plus choisi</span>}</span>
-                            <span className="block text-[13px] text-muted">{p.description}</span>
-                          </span>
-                          <span className="text-right">
-                            <span className="block font-display font-bold text-ink tabular">{fcfa(p.monthlyPrice)}</span>
-                            <span className="text-xs text-muted">/ mois</span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
 
               {error && (
@@ -216,22 +194,27 @@ function Signup() {
 
       <aside className="relative hidden overflow-hidden bg-navy p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="relative">
-          <p className="text-sm font-bold uppercase tracking-wider text-brand">Récapitulatif · essai gratuit {TRIAL_DAYS} jours</p>
+          <p className="text-sm font-bold uppercase tracking-wider text-brand">Essai gratuit · {TRIAL_DAYS} jours</p>
           <h2 className="mt-3 font-display text-3xl font-bold leading-tight">{form.restaurantName || "Votre restaurant"}</h2>
           <p className="mt-1 text-white/60">{form.type} · {form.city}</p>
-          <div className="mt-8 rounded-2xl bg-white/[0.07] p-5 ring-1 ring-white/10">
-            <div className="flex items-baseline justify-between">
-              <p className="font-display text-lg font-bold">Offre {plan.name}</p>
-              <p className="font-display font-bold tabular">{fcfa(plan.monthlyPrice)}<span className="text-sm font-medium text-white/55"> / mois</span></p>
-            </div>
-            <ul className="mt-4 space-y-2.5">
-              {plan.features.map((f) => (
-                <li key={f} className="flex items-start gap-2 text-sm text-white/80"><Check size={15} className="mt-0.5 shrink-0 text-brand" strokeWidth={2.6} /> {f}</li>
-              ))}
-            </ul>
-          </div>
+          <ol className="mt-8 space-y-5">
+            {[
+              ["Vous créez votre compte", `Votre essai gratuit de ${TRIAL_DAYS} jours démarre aussitôt. Aucun paiement demandé.`],
+              ["Vous découvrez SERVIO", "Menu, stock, commandes QR, caisse : configurez votre restaurant librement."],
+              ["Vous choisissez votre offre", `À la fin de l'essai, vous choisissez l'offre qui vous convient, à partir de ${fcfa(Math.min(...PLAN_CATALOG.filter((p) => p.active).map((p) => p.monthlyPrice)))} par mois.`],
+              ["Vous réglez auprès d'All-In-Tech", "Par Wave, Orange Money ou en espèces. Votre compte est activé dès que le paiement est validé."],
+            ].map(([title, text], i) => (
+              <li key={title} className="flex gap-4">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/10 font-mono text-sm font-bold text-brand">{i + 1}</span>
+                <span>
+                  <span className="block font-semibold">{title}</span>
+                  <span className="mt-0.5 block text-sm leading-relaxed text-white/65">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
-        <p className="relative text-sm text-white/50">{TRIAL_DAYS} jours d&apos;essai gratuit · Sans engagement</p>
+        <p className="relative flex items-center gap-2 text-sm text-white/50"><Check size={15} className="text-brand" strokeWidth={2.6} /> Sans engagement · Sans moyen de paiement à l&apos;inscription</p>
       </aside>
     </div>
   );

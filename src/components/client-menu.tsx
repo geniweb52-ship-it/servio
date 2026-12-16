@@ -8,7 +8,8 @@ import { useHydrated } from "@/lib/hooks";
 import { dishCapacity } from "@/lib/domain/stock";
 import { useServio } from "@/lib/store/restaurant";
 import { placePublicOrder, type PlaceOrderInput } from "@/lib/services/orders";
-import { rememberOrder, saveCustomer } from "@/lib/services/public";
+import { loadPublicMenu, rememberOrder, saveCustomer, type PublicMenuStatus } from "@/lib/services/public";
+import { ApiError, errorMessage } from "@/lib/api/client";
 import type { Dish, OrderChannel, PaymentMethod } from "@/lib/types";
 import { cn, fcfa } from "@/lib/utils";
 
@@ -28,7 +29,12 @@ export function ClientMenu({ slug, tableId }: { slug: string; tableId?: string }
   const [cartOpen, setCartOpen] = useState(false);
   const [q, setQ] = useState("");
   const [activeCat, setActiveCat] = useState<string>("");
+  const [status, setStatus] = useState<PublicMenuStatus | "chargement">("chargement");
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
+
+  // Menu chargé depuis le serveur à chaque visite (prix et disponibilités à jour)
+  const reload = () => loadPublicMenu(slug, tableId).then(setStatus);
+  useEffect(() => { setStatus("chargement"); void loadPublicMenu(slug, tableId).then(setStatus); }, [slug, tableId]);
   const tabsRef = useRef<HTMLDivElement>(null);
 
   // Panier conservé pendant la session
@@ -81,18 +87,38 @@ export function ClientMenu({ slug, tableId }: { slug: string; tableId?: string }
   };
 
   const send = async (info: Omit<PlaceOrderInput, "channel" | "tableId" | "items">) => {
-    const order = await placePublicOrder(slug, {
-      channel, tableId, ...info,
-      items: lines.map((l) => ({ dishId: l.dishId, name: l.dish.name, unitPrice: l.dish.price, quantity: l.quantity, note: l.note })),
-    });
+    let order;
+    try {
+      order = await placePublicOrder(slug, {
+        channel, tableId, ...info,
+        // le prix envoyé est ignoré par le serveur, qui le relit dans le menu
+        items: lines.map((l) => ({ dishId: l.dishId, name: l.dish.name, unitPrice: l.dish.price, quantity: l.quantity, note: l.note })),
+      });
+    } catch (e) {
+      // Plat épuisé ou retiré entre-temps : on rafraîchit le menu pour afficher les vraies disponibilités
+      if (e instanceof ApiError && e.status === 409) void reload();
+      throw e;
+    }
     rememberOrder(slug, order.id);
     setCart([]); sessionStorage.removeItem(cartKey);
     router.push(`/r/${slug}/commande/${order.id}`);
   };
 
-  if (!hydrated) return <MenuSkeleton />;
+  if (!hydrated || status === "chargement") return <MenuSkeleton />;
 
-  if (restaurant.slug !== slug || (isTable && !table)) {
+  if (status === "indisponible" || status === "erreur") {
+    return (
+      <div className="grid min-h-dvh place-items-center p-6 text-center">
+        <div>
+          <p className="text-lg font-semibold">{status === "indisponible" ? "Commande en ligne indisponible" : "Connexion impossible"}</p>
+          <p className="mt-1 text-sm text-muted">{status === "indisponible" ? "Ce restaurant ne prend pas de commandes en ligne pour le moment." : "Vérifiez votre connexion internet, puis réessayez."}</p>
+          {status === "erreur" && <Button className="mt-4" onClick={() => { setStatus("chargement"); void reload(); }}>Réessayer</Button>}
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "introuvable" || restaurant.slug !== slug || (isTable && !table)) {
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">
         <div>
@@ -353,9 +379,9 @@ function Cart({ lines, channel, subtotal, fee, isTable, tableName, disabled, set
         note: info.note.trim() || undefined,
         paymentMethod: payment,
       });
-    } catch {
+    } catch (e) {
       setSending(false);
-      toast.error("La commande n'a pas pu être envoyée. Réessayez.");
+      toast.error(e instanceof ApiError ? errorMessage(e) : "La commande n'a pas pu être envoyée. Vérifiez votre connexion et réessayez.");
     }
   };
 

@@ -2,6 +2,7 @@
 
 import { Check, ChefHat, Clock, CreditCard, MapPin, Phone, StickyNote, X } from "lucide-react";
 import { Badge, Button, Drawer } from "@/components/ui";
+import { useSession } from "@/lib/auth/session";
 import { finishLabel } from "@/lib/domain/orders";
 import type { Order } from "@/lib/types";
 import { channelLabel, clock, cn, fcfa, longDate, orderOrigin, paymentLabel, statusLabel, statusTone } from "@/lib/utils";
@@ -17,6 +18,9 @@ export function OrderDrawer({ order: o, onClose, canManage = true }: { order: Or
 
 function Inner({ o, onClose, canManage }: { o: Order; onClose: () => void; canManage: boolean }) {
   const a = useOrderActions(o);
+  const role = useSession((s) => s.user?.role);
+  // « Nouvelle » non payée : le bouton Refuser suffit. Sinon, annulation réservée au gérant / manager (règle de l'API).
+  const canCancel = canManage && (role === "gerant" || role === "manager") && o.status !== "annulee" && (o.status !== "nouvelle" || o.paid);
   const steps = [
     { label: "Reçue", at: o.createdAt, done: true },
     { label: "Acceptée · en préparation", at: o.acceptedAt, done: ["preparation", "prete", "terminee"].includes(o.status) },
@@ -71,7 +75,10 @@ function Inner({ o, onClose, canManage }: { o: Order; onClose: () => void; canMa
         {o.deliveryFee > 0 && <div className="flex justify-between text-muted"><span>Livraison</span><span className="tabular">{fcfa(o.deliveryFee)}</span></div>}
         <div className="flex justify-between pt-1 font-display text-lg font-extrabold"><span>Total</span><span className="tabular">{fcfa(o.total)}</span></div>
         <div className="flex items-center gap-2 border-t border-line pt-3">
-          {o.paid && o.paymentMethod ? (
+          {o.refundedAt && o.paymentMethod ? (
+            <><PaymentGlyph method={o.paymentMethod} size={28} /><span className="font-medium text-bad">Remboursée · {paymentLabel[o.paymentMethod]}</span>
+              <span className="ml-auto text-xs text-muted">{fcfa(o.total)} rendus au client</span></>
+          ) : o.paid && o.paymentMethod ? (
             <><PaymentGlyph method={o.paymentMethod} size={28} /><span className="font-medium">Payée · {paymentLabel[o.paymentMethod]}</span>
               {o.cashReceived && o.cashReceived > o.total && <span className="ml-auto text-xs text-muted">rendu {fcfa(o.cashReceived - o.total)}</span>}</>
           ) : (
@@ -79,6 +86,12 @@ function Inner({ o, onClose, canManage }: { o: Order; onClose: () => void; canMa
           )}
         </div>
       </div>
+
+      {canCancel && (
+        <button type="button" onClick={a.cancel} className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-bad hover:underline">
+          <X size={15} /> {o.paid ? "Annuler et rembourser" : "Annuler la commande"}
+        </button>
+      )}
 
       {o.status !== "annulee" && (
         <>

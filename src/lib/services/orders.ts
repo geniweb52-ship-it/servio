@@ -1,9 +1,9 @@
 import { IS_MOCK } from "@/lib/config";
-import { http } from "@/lib/api/client";
+import { ApiError, http } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { local, useServio } from "@/lib/store/restaurant";
 import { useSession } from "@/lib/auth/session";
-import type { Order, OrderChannel, OrderItem, OrderStatus, PaymentMethod } from "@/lib/types";
+import type { Order, OrderChannel, OrderItem, OrderStatus, PaymentMethod, StockItem } from "@/lib/types";
 import { uid } from "@/lib/utils";
 import { mockDelay, nowIso } from "./_shared";
 
@@ -36,6 +36,24 @@ function buildOrder(input: PlaceOrderInput): Order {
   };
 }
 
+/**
+ * Mode API : relit les commandes (en cours + du jour) et le stock, décompté côté serveur.
+ * Appelé au chargement puis toutes les 15 s tant que le temps réel (Socket.IO, étape 6) n'est pas là.
+ */
+export async function syncOrders() {
+  if (IS_MOCK) return;
+  const [orders, stock] = await Promise.all([
+    http.get<Order[]>(endpoints.orders.list),
+    http.get<StockItem[]>(endpoints.stock.items),
+  ]);
+  local.replace({ orders, stock });
+}
+
+/** Après une vente ou une annulation, le stock a bougé côté serveur : on le relit sans bloquer l'écran. */
+function refreshStock() {
+  http.get<StockItem[]>(endpoints.stock.items).then((stock) => local.replace({ stock })).catch(() => {});
+}
+
 /** Commande client (QR table ou mini-site) — route publique. */
 export async function placePublicOrder(slug: string, input: PlaceOrderInput): Promise<Order> {
   if (IS_MOCK) {
@@ -61,9 +79,10 @@ export async function placeStaffOrder(input: PlaceOrderInput, payment?: { method
     local.deductForOrder(order, cashier);
     return order;
   }
-  const order = await http.post<Order>(endpoints.orders.create, input);
+  // Une seule requête : commande et encaissement sont enregistrés ensemble, ou pas du tout.
+  const order = await http.post<Order>(endpoints.orders.create, { ...input, items: input.items.map(({ dishId, quantity, note }) => ({ dishId, quantity, note })), payment });
   local.upsertOrder(order);
-  if (payment) return payOrder(order.id, payment.method, payment.cashReceived);
+  refreshStock();
   return order;
 }
 
@@ -79,11 +98,14 @@ export async function setOrderStatus(id: string, status: OrderStatus) {
   local.upsertOrder(next); // optimiste : la cuisine ne doit jamais attendre
   if (IS_MOCK) return next;
   try {
-    const saved = await http.patch<Order>(endpoints.orders.status(id), { status: status.toUpperCase() });
+    const saved = await http.patch<Order>(endpoints.orders.status(id), { status });
     local.upsertOrder(saved);
+    if (status === "annulee") refreshStock();
     return saved;
   } catch (e) {
     local.upsertOrder(order);
+    // Changée sur un autre écran entre-temps : on affiche son état réel.
+    if (e instanceof ApiError && e.status === 409) syncOrders().catch(() => {});
     throw e;
   }
 }
@@ -97,7 +119,12 @@ export async function payOrder(id: string, method: PaymentMethod, cashReceived?:
     local.upsertOrder(next);
     return next;
   }
-  const saved = await http.post<Order>(endpoints.orders.payment(id), { method: method.toUpperCase(), cashReceived });
-  local.upsertOrder(saved);
-  return saved;
+  try {
+    const saved = await http.post<Order>(endpoints.orders.payment(id), { method, cashReceived: method === "especes" ? cashReceived : undefined });
+    local.upsertOrder(saved);
+    return saved;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) syncOrders().catch(() => {});
+    throw e;
+  }
 }

@@ -46,7 +46,7 @@ export async function moveStock(stockItemId: string, type: Exclude<MovementType,
     local.addMovement(movement(stockItemId, type, round3(delta), reason));
     return;
   }
-  const m = await http.post<StockMovement>(endpoints.stock.movements(stockItemId), { type: type.toUpperCase(), quantity: delta, reason });
+  const m = await http.post<StockMovement>(endpoints.stock.movements(stockItemId), { type, quantity: round3(delta), reason });
   local.addMovement(m);
 }
 

@@ -9,6 +9,18 @@ import type { Plan } from "@/lib/types";
 /** Durée de l'essai gratuit à l'inscription. */
 export const TRIAL_DAYS = 3;
 
+/**
+ * Règlement de l'abonnement auprès d'All-In-Tech (hors application, pas de paiement en ligne).
+ * Après réception, le super-admin active le compte depuis /admin.
+ */
+export const ALLINTECH_PAYMENT = {
+  /** Numéro affiché (format lisible). */
+  number: "77 650 26 98",
+  /** Même numéro au format international, pour les liens tel:. */
+  tel: "+221776502698",
+  methods: ["Wave", "Orange Money"] as const,
+};
+
 export const PLAN_CATALOG: Plan[] = [
   {
     id: "essentiel", name: "Essentiel", monthlyPrice: 5_000, yearlyPrice: 60_000, active: true,

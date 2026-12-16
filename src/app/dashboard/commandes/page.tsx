@@ -98,7 +98,7 @@ function Orders() {
               { key: "n", header: "Commande", cell: (o) => <div><p className="font-semibold tabular">#{o.number}</p><p className="text-xs text-muted">{shortDate(o.createdAt)} · {clock(o.createdAt)}</p></div> },
               { key: "c", header: "Origine", cell: (o) => <div className="flex items-center gap-2.5"><ChannelIcon channel={o.channel} size="sm" /><div><p className="font-medium">{orderOrigin(o)}</p>{o.customerName && <p className="text-xs text-muted">{o.customerName}</p>}</div></div> },
               { key: "i", header: "Articles", cell: (o) => <span className="block max-w-[260px] truncate text-muted">{summary(o)}</span> },
-              { key: "p", header: "Paiement", cell: (o) => o.paid && o.paymentMethod ? <span className="flex items-center gap-2"><PaymentGlyph method={o.paymentMethod} size={24} />{paymentLabel[o.paymentMethod]}</span> : <span className="text-muted">—</span> },
+              { key: "p", header: "Paiement", cell: (o) => o.refundedAt ? <span className="font-medium text-bad">Remboursée</span> : o.paid && o.paymentMethod ? <span className="flex items-center gap-2"><PaymentGlyph method={o.paymentMethod} size={24} />{paymentLabel[o.paymentMethod]}</span> : <span className="text-muted">—</span> },
               { key: "s", header: "Statut", cell: (o) => <Badge tone={statusTone[o.status]} dot>{statusLabel[o.status]}</Badge> },
               { key: "t", header: "Total", align: "right", cell: (o) => <span className="font-semibold tabular">{fcfa(o.total)}</span> },
             ]}
@@ -107,7 +107,7 @@ function Orders() {
                 <ChannelIcon channel={o.channel} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">#{o.number} · {orderOrigin(o)}</p>
-                  <p className="truncate text-xs text-muted">{clock(o.createdAt)} · {o.paid && o.paymentMethod ? paymentLabel[o.paymentMethod] : "non payée"}</p>
+                  <p className="truncate text-xs text-muted">{clock(o.createdAt)} · {o.refundedAt ? "remboursée" : o.paid && o.paymentMethod ? paymentLabel[o.paymentMethod] : "non payée"}</p>
                 </div>
                 <div className="text-right"><p className="text-sm font-semibold tabular">{fcfa(o.total)}</p><Badge size="sm" tone={statusTone[o.status]}>{statusLabel[o.status]}</Badge></div>
               </div>

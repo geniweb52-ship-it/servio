@@ -65,7 +65,7 @@ export function PricingCards() {
               </ul>
               <div className="mt-auto pt-6">
                 <Link
-                  href={`/inscription?offre=${p.id}`}
+                  href="/inscription"
                   className={cn(
                     "flex h-11 w-full items-center justify-center rounded-md text-sm font-semibold transition-colors",
                     hi ? "bg-brand text-white hover:bg-brand-600" : "border border-line text-navy hover:bg-canvas",

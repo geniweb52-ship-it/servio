@@ -26,6 +26,17 @@ export function useOrderActions(o: Order) {
       const ok = await confirm({ title: `Refuser la commande #${o.number} ?`, text: "Le client verra que sa commande a été annulée. Cette action est définitive.", confirmLabel: "Refuser la commande" });
       if (ok) run(() => setOrderStatus(o.id, "annulee"), `Commande #${o.number} annulée`);
     },
+    /** Gérant / manager : annuler une commande commencée, servie ou déjà payée (remboursement). */
+    cancel: async () => {
+      const ok = await confirm({
+        title: o.paid ? `Annuler et rembourser la commande #${o.number} ?` : `Annuler la commande #${o.number} ?`,
+        text: o.paid
+          ? `Rendez ${fcfa(o.total)} au client. La vente sera retirée du chiffre d'affaires. Cette action est définitive.`
+          : "La cuisine a déjà commencé : les ingrédients ne reviennent pas en stock. Cette action est définitive.",
+        confirmLabel: o.paid ? "Annuler et rembourser" : "Annuler la commande",
+      });
+      if (ok) run(() => setOrderStatus(o.id, "annulee"), o.paid ? `Commande #${o.number} annulée et remboursée` : `Commande #${o.number} annulée`);
+    },
     finish: () => (o.paid ? run(() => setOrderStatus(o.id, "terminee"), `Commande #${o.number} clôturée`) : setPayOpen(true)),
     pay: async (method: Parameters<typeof payOrder>[1], cash?: number) => {
       try {

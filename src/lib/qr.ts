@@ -9,14 +9,15 @@ export function useOrigin() {
   return origin;
 }
 
-export function useQR(text: string, size = 512) {
+/** `level` : "L" donne moins de modules, plus lisibles quand le QR code est affiché en petit à l'écran. */
+export function useQR(text: string, size = 512, level: "L" | "M" | "Q" | "H" = "M") {
   const [src, setSrc] = useState<string>("");
   useEffect(() => {
     if (!text) return;
-    QRCode.toDataURL(text, { width: size, margin: 1, errorCorrectionLevel: "M", color: { dark: "#10264f", light: "#ffffff" } })
+    QRCode.toDataURL(text, { width: size, margin: 1, errorCorrectionLevel: level, color: { dark: "#10264f", light: "#ffffff" } })
       .then(setSrc)
       .catch(() => setSrc(""));
-  }, [text, size]);
+  }, [text, size, level]);
   return src;
 }
 

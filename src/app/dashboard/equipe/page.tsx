@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Mail, Pencil, Phone, Shield, Trash2, UserPlus, UsersRound, X } from "lucide-react";
+import { Check, Copy, KeyRound, Mail, Pencil, Phone, Shield, Trash2, UserPlus, UsersRound, X } from "lucide-react";
 import { Require } from "@/components/layout/require";
 import {
   ActionMenu, Avatar, Badge, Button, Card, CardHeader, confirm, DataTable, EmptyState, Field, Input, Modal, PageHeader, Switch, toast,
 } from "@/components/ui";
 import { errorMessage } from "@/lib/api/client";
 import { can, roleDescription, roleLabel, type Permission } from "@/lib/auth/roles";
-import { planById } from "@/lib/catalog";
-import { removeMember, saveMember, updateRestaurant } from "@/lib/services/restaurant";
+import { removeMember, resetMemberPassword, saveMember, updateRestaurant } from "@/lib/services/restaurant";
+import { usePlans } from "@/lib/services/subscription";
 import { useServio } from "@/lib/store/restaurant";
 import type { StaffMember } from "@/lib/types";
 import { cn, timeAgo } from "@/lib/utils";
@@ -40,14 +40,21 @@ function Team() {
   const restaurant = useServio((s) => s.restaurant);
   const subscription = useServio((s) => s.subscription);
   const [editing, setEditing] = useState<StaffMember | "new" | null>(null);
-  // NB : en mode API, les limites viendront de GET /subscription
-  const limit = planById(subscription.planId)?.limits.users ?? null;
+  const [access, setAccess] = useState<Access | null>(null);
+  const plans = usePlans();
+  // Pendant l'essai (aucune offre), pas de limite ; ensuite, celle de l'offre en vigueur (fixée par All-In-Tech).
+  const limit = (subscription.planId && plans.find((p) => p.id === subscription.planId)?.limits.users) ?? null;
   const activeCount = team.filter((m) => m.active).length;
 
   const toggleActive = async (m: StaffMember) => {
     if (m.active && !(await confirm({ title: `Désactiver ${m.name} ?`, text: "Cette personne ne pourra plus se connecter. Vous pourrez la réactiver à tout moment.", confirmLabel: "Désactiver" }))) return;
     try { await saveMember({ ...m, active: !m.active }); toast.success(m.active ? "Accès désactivé" : "Accès réactivé", { text: m.name }); }
     catch (e) { toast.error("Modification impossible", { text: errorMessage(e) }); }
+  };
+  const resetPassword = async (m: StaffMember) => {
+    if (!(await confirm({ title: `Nouveau mot de passe pour ${m.name} ?`, text: "Son mot de passe actuel ne marchera plus et ses connexions en cours seront fermées. Vous lui communiquerez le nouveau.", confirmLabel: "Créer un mot de passe" }))) return;
+    try { setAccess({ name: m.name, email: m.email, password: await resetMemberPassword(m.id) }); }
+    catch (e) { toast.error("Action impossible", { text: errorMessage(e) }); }
   };
   const remove = async (m: StaffMember) => {
     if (!(await confirm({ title: `Retirer ${m.name} de l'équipe ?`, text: "Son compte sera supprimé. L'historique de ses actions reste conservé.", confirmLabel: "Retirer" }))) return;
@@ -82,18 +89,18 @@ function Team() {
                 { key: "n", header: "Membre", cell: (m) => <div className="flex items-center gap-3"><Avatar name={m.name} size="sm" /><div><p className="font-semibold">{m.name}</p><p className="text-xs text-muted">{m.email}</p></div></div> },
                 { key: "r", header: "Rôle", cell: (m) => <Badge tone={roleTone[m.role]}>{roleLabel[m.role]}</Badge> },
                 { key: "p", header: "Téléphone", cell: (m) => <span className="text-muted tabular">{m.phone}</span> },
-                { key: "s", header: "Activité", cell: (m) => m.active ? <span className="text-sm text-muted">{m.lastSeenAt ? timeAgo(m.lastSeenAt) : "jamais connecté"}</span> : <Badge>Désactivé</Badge> },
-                { key: "a", header: <span className="sr-only">Actions</span>, align: "right", cell: (m) => <MemberMenu m={m} onEdit={() => setEditing(m)} onToggle={() => toggleActive(m)} onRemove={() => remove(m)} /> },
+                { key: "s", header: "Activité", cell: (m) => m.active ? <span className="text-sm text-muted">{activity(m)}</span> : <Badge>Désactivé</Badge> },
+                { key: "a", header: <span className="sr-only">Actions</span>, align: "right", cell: (m) => <MemberMenu m={m} onEdit={() => setEditing(m)} onToggle={() => toggleActive(m)} onReset={() => resetPassword(m)} onRemove={() => remove(m)} /> },
               ]}
               mobile={(m) => (
                 <div className="flex items-center gap-3">
                   <Avatar name={m.name} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{m.name}</p>
-                    <p className="truncate text-xs text-muted">{m.active ? (m.lastSeenAt ? timeAgo(m.lastSeenAt) : "jamais connecté") : "Désactivé"}</p>
+                    <p className="truncate text-xs text-muted">{m.active ? activity(m) : "Désactivé"}</p>
                   </div>
                   <Badge tone={roleTone[m.role]}>{roleLabel[m.role]}</Badge>
-                  <MemberMenu m={m} onEdit={() => setEditing(m)} onToggle={() => toggleActive(m)} onRemove={() => remove(m)} />
+                  <MemberMenu m={m} onEdit={() => setEditing(m)} onToggle={() => toggleActive(m)} onReset={() => resetPassword(m)} onRemove={() => remove(m)} />
                 </div>
               )}
             />
@@ -131,16 +138,23 @@ function Team() {
         </Card>
       </div>
 
-      {editing && <MemberModal key={editing === "new" ? "new" : editing.id} member={editing} onClose={() => setEditing(null)} />}
+      {editing && <MemberModal key={editing === "new" ? "new" : editing.id} member={editing} onClose={() => setEditing(null)} onCreated={setAccess} />}
+      {access && <AccessModal access={access} restaurantName={restaurant.name} onClose={() => setAccess(null)} />}
     </div>
   );
 }
 
-function MemberMenu({ m, onEdit, onToggle, onRemove }: { m: StaffMember; onEdit: () => void; onToggle: () => void; onRemove: () => void }) {
+function activity(m: StaffMember) {
+  if (m.mustChangePassword) return "en attente de première connexion";
+  return m.lastSeenAt ? timeAgo(m.lastSeenAt) : "jamais connecté";
+}
+
+function MemberMenu({ m, onEdit, onToggle, onReset, onRemove }: { m: StaffMember; onEdit: () => void; onToggle: () => void; onReset: () => void; onRemove: () => void }) {
   const self = m.role === "gerant";
   return (
     <ActionMenu items={[
       { label: "Modifier", icon: <Pencil size={15} />, onClick: onEdit },
+      { label: "Nouveau mot de passe", icon: <KeyRound size={15} />, onClick: onReset, disabled: self || !m.active },
       { label: m.active ? "Désactiver l'accès" : "Réactiver l'accès", icon: <Shield size={15} />, onClick: onToggle, disabled: self },
       "sep",
       { label: "Retirer de l'équipe", icon: <Trash2 size={15} />, onClick: onRemove, danger: true, disabled: self },
@@ -148,7 +162,9 @@ function MemberMenu({ m, onEdit, onToggle, onRemove }: { m: StaffMember; onEdit:
   );
 }
 
-function MemberModal({ member, onClose }: { member: StaffMember | "new"; onClose: () => void }) {
+interface Access { name: string; email: string; password: string }
+
+function MemberModal({ member, onClose, onCreated }: { member: StaffMember | "new"; onClose: () => void; onCreated: (a: Access) => void }) {
   const base = member === "new" ? null : member;
   const [form, setForm] = useState({ name: base?.name ?? "", email: base?.email ?? "", phone: base?.phone ?? "", role: base?.role ?? ("caissier" as StaffRole), active: base?.active ?? true });
   const [busy, setBusy] = useState(false);
@@ -161,15 +177,17 @@ function MemberModal({ member, onClose }: { member: StaffMember | "new"; onClose
     if (!form.name.trim() || !emailOk) return;
     setBusy(true);
     try {
-      await saveMember({ ...form, id: base?.id, lastSeenAt: base?.lastSeenAt });
-      toast.success(base ? "Membre mis à jour" : "Invitation envoyée", { text: base ? form.name : `${form.name} recevra ses accès par email.` });
+      const res = await saveMember({ ...form, email: form.email.trim().toLowerCase(), id: base?.id, lastSeenAt: base?.lastSeenAt });
+      if (base) toast.success("Membre mis à jour", { text: form.name });
       onClose();
+      if (res.temporaryPassword) onCreated({ name: form.name, email: form.email.trim().toLowerCase(), password: res.temporaryPassword });
+      else if (!base) toast.success("Membre ajouté", { text: form.name });
     } catch (e) { toast.error("Enregistrement impossible", { text: errorMessage(e) }); } finally { setBusy(false); }
   };
 
   return (
-    <Modal open onClose={onClose} size="lg" icon={<UserPlus size={20} />} title={base ? "Modifier le membre" : "Ajouter un membre"} description={base ? undefined : "Un email d'invitation lui sera envoyé pour créer son mot de passe."}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button loading={busy} onClick={save}>{base ? "Enregistrer" : "Envoyer l'invitation"}</Button></>}>
+    <Modal open onClose={onClose} size="lg" icon={<UserPlus size={20} />} title={base ? "Modifier le membre" : "Ajouter un membre"} description={base ? undefined : "SERVIO créera un mot de passe temporaire à lui transmettre. Il choisira le sien à sa première connexion."}
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button loading={busy} onClick={save}>{base ? "Enregistrer" : "Ajouter"}</Button></>}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <Field label="Nom complet" required error={errors.name}><Input autoFocus value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Aminata Fall" /></Field>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -194,6 +212,37 @@ function MemberModal({ member, onClose }: { member: StaffMember | "new"; onClose
         </div>
         <button type="submit" hidden />
       </form>
+    </Modal>
+  );
+}
+
+/** Accès à transmettre : affiché une seule fois (le mot de passe n'est jamais conservé en clair). */
+function AccessModal({ access, restaurantName, onClose }: { access: Access; restaurantName: string; onClose: () => void }) {
+  const message = [
+    `Bonjour ${access.name}, voici votre accès SERVIO pour ${restaurantName} :`,
+    `Lien : ${window.location.origin}/connexion`,
+    `E-mail : ${access.email}`,
+    `Mot de passe temporaire : ${access.password}`,
+    "Vous choisirez votre propre mot de passe à la première connexion.",
+  ].join("\n");
+  const copy = async (text: string, what: string) => {
+    try { await navigator.clipboard.writeText(text); toast.success(`${what} copié`); }
+    catch { toast.error("Copie impossible", { text: "Sélectionnez le texte et copiez-le à la main." }); }
+  };
+  return (
+    <Modal open onClose={onClose} icon={<KeyRound size={20} />} title={`Accès de ${access.name}`}
+      description="Transmettez-lui ces informations (de vive voix, SMS ou WhatsApp). Ce mot de passe ne sera plus affiché."
+      footer={<><Button variant="secondary" onClick={() => copy(message, "Message")}><Copy size={16} /> Copier le message</Button><Button onClick={onClose}>J'ai transmis l'accès</Button></>}>
+      <dl className="space-y-3 rounded-2xl bg-canvas p-4 text-sm">
+        <div><dt className="text-xs font-semibold uppercase tracking-wide text-muted">E-mail</dt><dd className="mt-0.5 font-semibold">{access.email}</dd></div>
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-muted">Mot de passe temporaire</dt>
+          <dd className="mt-1 flex items-center gap-3">
+            <span className="font-mono text-xl font-bold tracking-wider text-navy select-all">{access.password}</span>
+            <button type="button" onClick={() => copy(access.password, "Mot de passe")} className="rounded-lg p-1.5 text-muted hover:bg-line-2 hover:text-ink" aria-label="Copier le mot de passe"><Copy size={16} /></button>
+          </dd>
+        </div>
+      </dl>
     </Modal>
   );
 }

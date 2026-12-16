@@ -1,32 +1,59 @@
 import { IS_MOCK } from "@/lib/config";
-import { http } from "@/lib/api/client";
+import { ApiError, http } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { local, useServio } from "@/lib/store/restaurant";
 import type { Dish, MenuCategory, Order, Restaurant, StockItem, Table } from "@/lib/types";
 import { mockDelay } from "./_shared";
 
-/** Charge le menu public d'un restaurant (mini-site / QR). En démo, les données sont déjà locales. */
-export async function loadPublicMenu(slug: string): Promise<boolean> {
+export type PublicMenuStatus = "ok" | "introuvable" | "indisponible" | "erreur";
+
+type PublicDish = Omit<Dish, "recipe"> & { available: boolean; maxQty: number | null };
+type PublicRestaurant = Omit<Restaurant, "managerCanManageTables" | "lateAfterMinutes">;
+
+/**
+ * Charge le menu public d'un restaurant (mini-site / QR) et le place dans le store local.
+ * Le serveur ne révèle ni le stock ni les recettes : il donne pour chaque plat `maxQty`
+ * (portions encore possibles, plafonnées ; null = illimité). On le traduit en un ingrédient
+ * fictif par plat, pour que l'affichage (« épuisé », quantité max) reste le même qu'en démo.
+ */
+export async function loadPublicMenu(slug: string, tableId?: string): Promise<PublicMenuStatus> {
   if (IS_MOCK) {
     await mockDelay(150);
-    return useServio.getState().restaurant.slug === slug;
+    return useServio.getState().restaurant.slug === slug ? "ok" : "introuvable";
   }
-  const data = await http.get<{ restaurant: Restaurant; categories: MenuCategory[]; dishes: (Dish & { available: boolean })[]; tables?: Table[] }>(endpoints.public.menu(slug));
-  // Le serveur calcule la disponibilité : on la traduit en stock fictif minimal pour réutiliser la même logique d'affichage.
-  const stock: StockItem[] = data.dishes.filter((d) => !d.available).map((d) => ({ id: `na_${d.id}`, name: d.name, unit: "portion", quantity: 0, alertThreshold: 0, unitCost: 0, category: "" }));
-  local.replace({
-    restaurant: data.restaurant, categories: data.categories, tables: data.tables ?? [], stock,
-    dishes: data.dishes.map((d) => ({ ...d, recipe: d.available ? [] : [{ stockItemId: `na_${d.id}`, quantity: 1 }] })),
-  });
-  return true;
+  try {
+    const url = endpoints.public.menu(slug) + (tableId ? `?table=${encodeURIComponent(tableId)}` : "");
+    const data = await http.get<{ restaurant: PublicRestaurant; categories: MenuCategory[]; dishes: PublicDish[]; tables: Table[] }>(url);
+    const stock: StockItem[] = data.dishes
+      .filter((d) => d.maxQty !== null)
+      .map((d) => ({ id: `cap_${d.id}`, name: d.name, unit: "portion", quantity: d.maxQty ?? 0, alertThreshold: 0, unitCost: 0, category: "" }));
+    local.replace({
+      restaurant: { managerCanManageTables: false, lateAfterMinutes: 20, ...data.restaurant },
+      categories: data.categories,
+      tables: data.tables,
+      stock,
+      dishes: data.dishes.map(({ maxQty, ...d }) => ({ ...d, recipe: maxQty === null ? [] : [{ stockItemId: `cap_${d.id}`, quantity: 1 }] })),
+    });
+    return "ok";
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return "introuvable";
+    if (e instanceof ApiError && e.status === 403) return "indisponible";
+    return "erreur";
+  }
 }
 
-/** Suivi d'une commande par le client (sans compte). */
+/** Suivi d'une commande par le client (sans compte). Met aussi à jour les infos du restaurant affichées. */
 export async function fetchPublicOrder(id: string): Promise<Order | undefined> {
   if (IS_MOCK) return useServio.getState().orders.find((o) => o.id === id);
-  const o = await http.get<Order>(endpoints.public.tracking(id));
-  local.upsertOrder(o);
-  return o;
+  try {
+    const { order, restaurant } = await http.get<{ order: Order; restaurant: Pick<Restaurant, "name" | "slug" | "phone" | "logoColor"> }>(endpoints.public.tracking(id));
+    local.upsertOrder(order);
+    local.updateRestaurant(restaurant);
+    return order;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return undefined;
+    throw e;
+  }
 }
 
 /* ---------- Mémoire locale du client (sur son appareil) ---------- */

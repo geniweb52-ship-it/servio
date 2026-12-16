@@ -42,6 +42,8 @@ export interface StaffMember {
   role: Exclude<Role, "super_admin">;
   active: boolean;
   lastSeenAt?: string;
+  /** Mot de passe temporaire pas encore changé (la personne ne s'est pas encore vraiment connectée). */
+  mustChangePassword?: boolean;
   createdAt: string;
 }
 
@@ -149,6 +151,9 @@ export interface Order {
   cashierName?: string;
   acceptedAt?: string;
   readyAt?: string;
+  cancelledAt?: string;
+  /** Commande payée puis annulée : l'argent a été rendu au client. */
+  refundedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -175,7 +180,15 @@ export type SubscriptionStatus = "essai" | "actif" | "impaye" | "suspendu" | "re
 export type BillingCycle = "mensuel" | "annuel";
 
 export interface Subscription {
-  planId: PlanId;
+  /** Vide pendant l'essai gratuit : l'offre est choisie au moment du paiement auprès d'All-In-Tech. */
+  planId: PlanId | null;
+  /** Offre demandée par le gérant, en attente du paiement externe et de l'activation par All-In-Tech. */
+  requestedPlanId?: PlanId | null;
+  requestedCycle?: BillingCycle | null;
+  requestedAt?: string | null;
+  /** Calculé par l'API : false quand l'essai ou la période payée est terminée, ou le compte suspendu. */
+  active?: boolean;
+  blockedReason?: "essai_termine" | "renouvellement" | "suspendu" | "resilie" | null;
   status: SubscriptionStatus;
   cycle: BillingCycle;
   startedAt: string;

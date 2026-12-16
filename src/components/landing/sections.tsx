@@ -257,11 +257,11 @@ export function FeaturesSection() {
         <div className="mx-auto grid max-w-[1200px] gap-10 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[7fr_5fr] lg:items-center lg:gap-14">
           <Reveal delay={100} className="order-last lg:order-first">
             <div className="relative flex items-end justify-center gap-3 border-b-[6px] border-navy/10 pb-0 sm:gap-6">
-              <TableCard n={1} className="w-[118px] sm:w-[150px]" />
-              <TableCard n={2} className="mb-0 w-[118px] -translate-y-3 sm:w-[150px]" />
-              <TableCard n={3} className="hidden w-[150px] sm:block" />
+              <TableCard n={1} className="w-[140px] sm:w-[176px]" />
+              <TableCard n={2} className="mb-0 w-[140px] -translate-y-3 sm:w-[176px]" />
+              <TableCard n={3} className="hidden w-[176px] sm:block" />
             </div>
-            <p className="mt-4 text-center text-[13px] text-muted">Un QR code par table, prêt à imprimer depuis votre espace.</p>
+            <p className="mt-4 text-center text-[13px] text-muted">Un QR code par table, prêt à imprimer. Scannez-en un : la démo de SERVIO s'ouvre sur votre téléphone.</p>
           </Reveal>
           <Reveal><Chapter letter="D" title="Un QR code par table. Aucun compte à créer." text="Le client scanne, consulte la carte et commande depuis son téléphone. La commande arrive en cuisine avec le numéro de sa table." bullets={["Création des tables", "QR code individuel", "Consultation du menu", "Commande sans compte"]} /></Reveal>
         </div>

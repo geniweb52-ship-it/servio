@@ -1,11 +1,14 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Bike, Check, ChefHat, Clock, MapPin, ShoppingBag, UtensilsCrossed, XCircle } from "lucide-react";
 import { useHydrated } from "@/lib/hooks";
 import { useOrderLookup } from "@/components/client-menu";
 import { useServio } from "@/lib/store/restaurant";
+import { useOrderChannel } from "@/lib/realtime";
+import { fetchPublicOrder } from "@/lib/services/public";
 import type { OrderStatus } from "@/lib/types";
 import { channelLabel, clock, cn, fcfa, paymentLabel } from "@/lib/utils";
 
@@ -20,8 +23,31 @@ export default function OrderTrackingPage() {
   const hydrated = useHydrated();
   const order = useOrderLookup(id);
   const restaurant = useServio((s) => s.restaurant);
+  const [state, setState] = useState<"chargement" | "ok" | "introuvable" | "erreur">("chargement");
 
-  if (!hydrated) return <div className="min-h-dvh animate-pulse bg-surface" />;
+  // Mises à jour en direct (Socket.IO). Secours : statut relu toutes les 10 s si le direct est coupé,
+  // toutes les 60 s sinon, tant que la commande n'est pas terminée.
+  const done = order?.status === "terminee" || order?.status === "annulee";
+  const live = useOrderChannel(done ? undefined : id);
+  useEffect(() => {
+    let alive = true;
+    const tick = () => fetchPublicOrder(id)
+      .then((o) => { if (alive) setState(o ? "ok" : "introuvable"); })
+      .catch(() => { if (alive) setState((st) => (st === "ok" ? st : "erreur")); });
+    void tick();
+    if (done) return () => { alive = false; };
+    const timer = setInterval(tick, live ? 60_000 : 10_000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [id, done, live]);
+
+  if (!hydrated || (!order && state === "chargement")) return <div className="min-h-dvh animate-pulse bg-surface" />;
+  if (!order && state === "erreur") {
+    return (
+      <div className="grid min-h-dvh place-items-center p-6 text-center">
+        <div><p className="text-lg font-semibold">Connexion impossible</p><p className="mt-1 text-sm text-muted">Vérifiez votre connexion internet. La page se met à jour toute seule.</p></div>
+      </div>
+    );
+  }
   if (!order) {
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">

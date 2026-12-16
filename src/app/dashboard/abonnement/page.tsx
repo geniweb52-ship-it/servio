@@ -1,15 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { CalendarClock, Check, CreditCard, Crown, MessageCircle, Sparkles } from "lucide-react";
+import { CalendarClock, Check, Crown, ReceiptText, Sparkles } from "lucide-react";
+import { PlanRequest } from "@/components/subscription/plan-request";
 import { Require } from "@/components/layout/require";
 import { PaymentGlyph } from "@/components/orders/meta";
-import { Badge, Button, Card, CardHeader, PageHeader, ProgressBar, Segmented, toast } from "@/components/ui";
-import { PLAN_CATALOG, planById } from "@/lib/catalog";
+import { Badge, Card, CardHeader, PageHeader, ProgressBar } from "@/components/ui";
+import { ALLINTECH_PAYMENT } from "@/lib/catalog";
+import { useMyInvoices, usePlans, type MyInvoice } from "@/lib/services/subscription";
 import { useServio } from "@/lib/store/restaurant";
 import { subscriptionStatusMeta } from "@/lib/domain/subscription";
-import { cn, fcfa, longDate, num } from "@/lib/utils";
-
+import { fcfa, longDate, num, paymentLabel } from "@/lib/utils";
 
 export default function SubscriptionPage() {
   return <Require perm="subscription.manage"><Subscription /></Require>;
@@ -20,19 +20,35 @@ function Subscription() {
   const team = useServio((s) => s.team.filter((m) => m.active).length);
   const tables = useServio((s) => s.tables.length);
   const dishes = useServio((s) => s.dishes.length);
-  const [cycle, setCycle] = useState<"mensuel" | "annuel">(sub.cycle);
-  const plan = planById(sub.planId)!;
+  const plans = usePlans();
+  // Pendant l'essai gratuit, aucune offre n'est encore choisie. Prix et limites : ceux en vigueur chez All-In-Tech.
+  const plan = sub.planId ? plans.find((p) => p.id === sub.planId) : undefined;
   const daysLeft = Math.max(0, Math.ceil((new Date(sub.renewsAt).getTime() - Date.now()) / 86_400_000));
   const st = subscriptionStatusMeta[sub.status];
 
-  // Le changement d'offre passe par l'équipe All-In-Tech (paiement en ligne hors V1).
-  const contact = (planName: string) => toast.info("Demande transmise", { text: `L'équipe SERVIO vous contactera pour passer à l'offre ${planName}.` });
 
   return (
     <div>
-      <PageHeader title="Abonnement" subtitle="Votre offre SERVIO, son renouvellement et son utilisation." />
+      <PageHeader title="Abonnement" subtitle={plan ? "Votre offre SERVIO, son renouvellement et son utilisation." : "Votre essai gratuit et le choix de votre offre."} />
 
       <div className="grid gap-4 xl:grid-cols-3">
+        {!plan ? (
+          <Card className="relative overflow-hidden border-navy-800 bg-navy text-white xl:col-span-2">
+            <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-brand/25 blur-3xl" />
+            <div className="relative p-6 sm:p-7">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-brand"><Sparkles size={20} /></span>
+                <p className="font-display text-2xl font-extrabold">Essai gratuit</p>
+                <Badge tone={st.tone} dot>{st.label}</Badge>
+              </div>
+              <p className="mt-2 text-white/65">Profitez de SERVIO sans payer. Avant la fin de l&apos;essai, choisissez votre offre ci-dessous et réglez auprès d&apos;All-In-Tech : votre compte est activé dès que le paiement est validé.</p>
+              <div className="mt-6 flex flex-wrap items-end gap-x-8 gap-y-4">
+                <div><p className="text-xs uppercase tracking-wider text-white/50">Temps restant</p><p className="font-display text-3xl font-extrabold tabular">{daysLeft} jour{daysLeft > 1 ? "s" : ""}</p></div>
+                <div><p className="text-xs uppercase tracking-wider text-white/50">Fin de l&apos;essai</p><p className="flex items-center gap-2 font-semibold"><CalendarClock size={16} className="text-brand" /> {longDate(sub.renewsAt)}</p></div>
+              </div>
+            </div>
+          </Card>
+        ) : (
         <Card className="relative overflow-hidden border-navy-800 bg-navy text-white xl:col-span-2">
           <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-brand/25 blur-3xl" />
           <div className="relative p-6 sm:p-7">
@@ -52,45 +68,26 @@ function Subscription() {
             </ul>
           </div>
         </Card>
+        )}
 
         <Card>
-          <CardHeader title="Utilisation" subtitle="Limites de votre offre" />
+          <CardHeader title="Utilisation" subtitle={plan ? "Limites de votre offre" : "Pendant l'essai"} />
           <div className="space-y-5 p-5">
-            <Usage label="Utilisateurs actifs" used={team} max={plan.limits.users} />
-            <Usage label="Tables" used={tables} max={plan.limits.tables} />
-            <Usage label="Plats au menu" used={dishes} max={plan.limits.dishes} />
+            <Usage label="Utilisateurs actifs" used={team} max={plan?.limits.users ?? null} />
+            <Usage label="Tables" used={tables} max={plan?.limits.tables ?? null} />
+            <Usage label="Plats au menu" used={dishes} max={plan?.limits.dishes ?? null} />
             <div className="rounded-xl bg-canvas p-4 text-sm">
               <p className="font-semibold">Règlement</p>
-              <p className="mt-1 text-muted">Paiement par Wave, Orange Money ou espèces auprès d'All-In-Tech.</p>
+              <p className="mt-1 text-muted">Par Wave ou Orange Money au <a href={`tel:${ALLINTECH_PAYMENT.tel}`} className="font-mono font-semibold text-navy">{ALLINTECH_PAYMENT.number}</a>, ou en espèces auprès d'All-In-Tech.</p>
               <div className="mt-3 flex gap-2"><PaymentGlyph method="wave" size={30} /><PaymentGlyph method="orange_money" size={30} /><PaymentGlyph method="especes" size={30} /></div>
             </div>
           </div>
         </Card>
       </div>
 
-      <div className="mb-4 mt-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><h2 className="font-display text-xl font-extrabold">Changer d'offre</h2><p className="text-sm text-muted">Tarifs en francs CFA, réglés auprès d'All-In-Tech.</p></div>
-        <Segmented value={cycle} onChange={setCycle} options={[{ value: "mensuel", label: "Mensuel" }, { value: "annuel", label: "Annuel · -17 %" }]} />
-      </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        {PLAN_CATALOG.map((p) => {
-          const current = p.id === sub.planId;
-          return (
-            <Card key={p.id} className={cn("relative flex flex-col p-6", p.highlighted && "border-brand ring-4 ring-brand/10")}>
-              {p.highlighted && <span className="absolute -top-3 left-6 inline-flex items-center gap-1 rounded-full bg-brand px-3 py-1 text-xs font-bold text-white shadow-brand"><Sparkles size={12} /> Le plus choisi</span>}
-              <p className="font-display text-lg font-extrabold">{p.name}</p>
-              <p className="mt-1 text-sm text-muted">{p.description}</p>
-              <p className="mt-5 font-display text-3xl font-extrabold tabular">{fcfa(cycle === "annuel" ? Math.round(p.yearlyPrice / 12) : p.monthlyPrice)}<span className="text-sm font-semibold text-muted"> / mois</span></p>
-              {cycle === "annuel" && <p className="text-xs text-muted">soit {fcfa(p.yearlyPrice)} par an</p>}
-              <ul className="my-6 space-y-2 text-sm">{p.features.map((f) => <li key={f} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-ok" />{f}</li>)}</ul>
-              <Button className="mt-auto" variant={current ? "secondary" : p.highlighted ? "primary" : "navy"} disabled={current} onClick={() => contact(p.name)}>
-                {current ? "Votre offre actuelle" : <><MessageCircle size={16} /> Demander ce changement</>}
-              </Button>
-            </Card>
-          );
-        })}
-      </div>
-      <p className="mt-4 flex items-center gap-2 text-xs text-muted"><CreditCard size={14} /> Le paiement en ligne de l'abonnement n'est pas disponible dans cette version.</p>
+      <Payments />
+
+      <div className="mt-10"><PlanRequest /></div>
     </div>
   );
 }
@@ -102,5 +99,44 @@ function Usage({ label, used, max }: { label: string; used: number; max: number 
       <div className="mb-1.5 flex justify-between text-sm"><span className="font-medium">{label}</span><span className="text-muted tabular">{num(used)} / {max === null ? "∞" : num(max)}</span></div>
       <ProgressBar value={pct} tone={pct >= 100 ? "bad" : pct >= 80 ? "warn" : "navy"} />
     </div>
+  );
+}
+
+const INVOICE_STATUS: Record<MyInvoice["status"], { label: string; tone: "ok" | "warn" | "bad" | undefined }> = {
+  payee: { label: "Payée", tone: "ok" },
+  en_attente: { label: "En attente", tone: "warn" },
+  en_retard: { label: "En retard", tone: "bad" },
+  annulee: { label: "Annulée", tone: undefined },
+};
+
+/** Paiements reçus par All-In-Tech et enregistrés lors de l'activation du compte. */
+function Payments() {
+  const rows = useMyInvoices();
+  const plans = usePlans();
+  return (
+    <Card className="mt-4">
+      <CardHeader title="Historique des paiements" subtitle="Enregistrés par All-In-Tech à chaque activation" icon={<ReceiptText size={17} />} />
+      <div className="p-5 pt-3">
+        {rows === null ? <div className="h-16 animate-pulse rounded-xl bg-canvas" />
+          : rows === "erreur" ? <p className="text-sm text-muted">Impossible de charger l&apos;historique pour le moment.</p>
+          : rows.length === 0 ? <p className="text-sm text-muted">Aucun paiement enregistré pour l&apos;instant.</p>
+          : (
+            <ul className="divide-y divide-line">
+              {rows.map((i) => {
+                const st = INVOICE_STATUS[i.status];
+                return (
+                  <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 text-sm">
+                    <span className="font-mono text-xs text-muted">{i.number}</span>
+                    <span className="font-semibold">Offre {plans.find((p) => p.id === i.planId)?.name ?? i.planId}</span>
+                    <span className="text-muted">{longDate(i.paidAt ?? i.issuedAt)}{i.method ? ` · ${paymentLabel[i.method]}` : ""}</span>
+                    <span className="ml-auto font-semibold tabular">{fcfa(i.amount)}</span>
+                    <Badge tone={st.tone}>{st.label}</Badge>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+      </div>
+    </Card>
   );
 }

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, ArrowRight, Banknote, Bell, CalendarCheck, Check, Coins, Minus, Plus, QrCode, ShoppingBag, Smartphone } from "lucide-react";
 import { OrderNo, Stamp, Ticket } from "@/components/servio/ticket";
 import { TRIAL_DAYS } from "@/lib/catalog";
+import { useOrigin, useQR } from "@/lib/qr";
 import { cn } from "@/lib/utils";
 
 const img = (id: string, w = 240) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`;
@@ -36,9 +37,9 @@ export function LandingHero() {
               <Link href="/inscription" className="group inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-brand px-5 text-[15px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(255,133,27,.7)] transition-[background-color,transform] hover:bg-brand-600 active:scale-[0.98]">
                 Essayer gratuitement · {TRIAL_DAYS} jours <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
               </Link>
-              <a href="#comment-ca-marche" className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-line bg-white px-5 text-[15px] font-semibold text-navy transition-colors hover:border-navy/30 hover:bg-canvas">
-                <QrCode size={16} /> Voir comment ça marche
-              </a>
+              <Link href="/demo" className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-line bg-white px-5 text-[15px] font-semibold text-navy transition-colors hover:border-navy/30 hover:bg-canvas">
+                <QrCode size={16} /> Voir la démo, sans compte
+              </Link>
             </div>
             <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-ink-2">
               <li className="flex items-center gap-1.5"><CalendarCheck size={14} className="text-ok" />Sans moyen de paiement</li>
@@ -83,9 +84,9 @@ function Stage() {
       <div className="relative mx-auto max-w-[1200px] px-5 pb-10 sm:px-8 sm:pb-14">
         <div className="relative flex items-end justify-center gap-6 lg:justify-between">
           <Dashboard sent={sent} />
-          <div className="relative shrink-0 lg:-ml-24 lg:mb-[-12px] lg:mr-[150px]">
+          <div className="relative shrink-0 lg:-ml-24 lg:mb-[-12px] lg:mr-[176px]">
             <Phone step={step} />
-            <TableCard className="absolute -right-[170px] bottom-2 hidden lg:block" />
+            <TableCard className="absolute -right-[196px] bottom-2 hidden lg:block" />
           </div>
         </div>
       </div>
@@ -175,32 +176,31 @@ function Phone({ step }: { step: Step }) {
 
 /* ---------- Le chevalet QR posé sur la table ---------- */
 
+/**
+ * Chevalet de table avec un VRAI QR code : scanné avec un téléphone, il ouvre la démo de l'application
+ * de gestion (/demo). Sur ordinateur, un clic l'ouvre aussi.
+ */
 export function TableCard({ className, n = 4 }: { className?: string; n?: number }) {
+  const origin = useOrigin();
+  const url = origin ? `${origin}/demo` : "";
+  const qr = useQR(url, 480, "L");
   return (
-    <div aria-hidden className={cn("w-[150px]", className)}>
-      <div className="rounded-[10px] bg-white p-3 text-center shadow-[0_20px_40px_-18px_rgba(9,20,45,.6)]">
+    <Link href="/demo" className={cn("group block w-[176px]", className)} title="Scannez avec votre téléphone, ou cliquez, pour essayer SERVIO">
+      <div className="rounded-[10px] bg-white p-2.5 text-center shadow-[0_20px_40px_-18px_rgba(9,20,45,.6)] transition-transform group-hover:-translate-y-1">
         <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">Table</p>
-        <p className="font-display text-[30px] font-bold leading-none text-navy">{n}</p>
-        <div className="mx-auto mt-2 grid h-[84px] w-[84px] grid-cols-7 grid-rows-7 gap-[2px] rounded-[4px] bg-white p-1 ring-1 ring-line">
-          {QR.map((on, i) => <span key={i} className={on ? "rounded-[1px] bg-navy" : ""} />)}
+        <p className="font-display text-[26px] font-bold leading-none text-navy">{n}</p>
+        {/* Le QR code prend toute la largeur du chevalet : lisible par un téléphone, même à l'écran. */}
+        <div className="mt-2 grid aspect-square w-full place-items-center rounded-[4px] bg-white ring-1 ring-line">
+          {qr
+            ? <img src={qr} alt="QR code : essayer la démo de SERVIO" className="h-full w-full [image-rendering:pixelated]" />
+            : <span className="h-[80%] w-[80%] animate-pulse rounded-[2px] bg-line-2" />}
         </div>
-        <p className="mt-2 text-[10.5px] font-semibold leading-tight text-navy">Scannez pour commander</p>
+        <p className="mt-2 text-[10.5px] font-semibold leading-tight text-navy">Scannez pour essayer la démo</p>
       </div>
       <div className="mx-auto h-2 w-[86%] rounded-b-[6px] bg-white/80" />
-    </div>
+    </Link>
   );
 }
-
-/* Motif décoratif façon QR (illustration, non scannable). */
-const QR = [
-  1,1,1,0,1,1,1,
-  1,0,1,1,1,0,1,
-  1,1,1,0,1,1,1,
-  0,1,0,1,0,1,0,
-  1,1,1,0,1,0,1,
-  1,0,1,1,0,1,1,
-  1,1,1,0,1,1,0,
-].map(Boolean);
 
 /* ---------- Le tableau de bord du gérant ---------- */
 

@@ -5,6 +5,8 @@ import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toast";
 import { ConfirmHost } from "@/components/ui/confirm";
+import { ErrorReporter } from "@/components/error-reporter";
+import { DemoScope } from "@/components/layout/demo-banner";
 
 export const metadata: Metadata = {
   // URL publique du site (aperçus de partage). À définir en production via NEXT_PUBLIC_SITE_URL.
@@ -30,6 +32,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         <Toaster />
         <ConfirmHost />
+        <ErrorReporter />
+        <DemoScope />
       </body>
     </html>
   );
